@@ -1,0 +1,37 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+node_modules/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# local no-Docker runtime (ADR-034)
+tools/
+cargo360.exe
+backups/
+
+# private or machine-local: never commit
+.env.*
+!.env.example
+!.env.prod.example
+*.dump
+*.xlsx
+*.xls
+*.log
+*.tsbuildinfo
+.claude/
+.impeccable/
+graphify-out/
+handoff*.md
+handover.md
+backend/fuel_load_backup.json
+
+# project notes hold customer names and amounts; this repository is public
+cargo360-docs/
+CLAUDE.md
+02-business-rules.md
+sprint-1.md

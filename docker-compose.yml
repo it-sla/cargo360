@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: cargo360
+      POSTGRES_PASSWORD: cargo360
+      POSTGRES_DB: cargo360
+    volumes:
+      - cargo360_db_data:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d
+
+volumes:
+  cargo360_db_data:

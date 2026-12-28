@@ -1,0 +1,245 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Design tokens (ui-ux-pro-max: enterprise/B2B + financial-dashboard palettes, adapted to
+   Cargo360's existing Tailwind v4 + Geist stack — no new fonts or libraries added). */
+@theme {
+  --color-primary: #0f172a;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #2563eb;
+  --color-accent-foreground: #ffffff;
+  --color-success: #16a34a;
+  --color-success-foreground: #ffffff;
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+  --color-warning: #d97706;
+  --color-warning-foreground: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-text-muted: #64748b;
+  /* Form fields sit on white cards: a light grey fill and a firm border keep them visible. */
+  --color-field: #f1f5f9;
+  --color-field-border: #7b8799; /* 3.6:1 on white, 3.3:1 on the field fill */
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+}
+
+:root {
+  font-family: 'Geist', sans-serif;
+}
+
+body {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible, consistent focus rings everywhere (ui-ux-pro-max §1 accessibility: focus-states). */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Respect reduced-motion globally (ui-ux-pro-max §1: reduced-motion). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Dark mode (class on <html>, set by lib/theme.tsx). Only tokens are redefined, so every
+   component using bg-surface / text-text / border-border re-themes without dark: variants. */
+.dark {
+  --color-primary: #e2e8f0;
+  --color-primary-foreground: #0f172a;
+  --color-accent: #60a5fa;
+  --color-success: #34d399;
+  --color-destructive: #f87171;
+  --color-warning: #fbbf24;
+  --color-surface: #18181b;
+  --color-surface-muted: #09090b;
+  --color-border: #27272a;
+  --color-text: #fafafa;
+  --color-text-muted: #a1a1aa;
+  --color-field: #27272a;
+  --color-field-border: #71717a;
+  color-scheme: dark; /* native date pickers, scrollbars and selects follow */
+
+  /* The staff screens use a few fixed Tailwind pastels (notices, badges, errors). Tailwind v4
+     colours are CSS variables, so re-pointing them here re-themes every use at once. */
+  --color-blue-50: #172554;
+  --color-blue-100: #1e3a8a;
+  --color-blue-600: #60a5fa;
+  --color-blue-700: #93c5fd;
+  --color-blue-800: #bfdbfe;
+  --color-green-50: #052e16;
+  --color-green-700: #86efac;
+  --color-green-800: #bbf7d0;
+  --color-red-50: #450a0a;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-yellow-50: #422006;
+  --color-yellow-800: #fde68a;
+  --color-amber-50: #451a03;
+  --color-amber-300: #b45309;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-slate-400: #71717a;
+  --color-slate-800: #3f3f46;
+}
+
+/* Staff/admin screens: text fields get a grey fill and a firm border (WCAG non-text contrast
+   3:1) instead of white-on-white, and turn white/dark with a clear ring when focused. Unlayered
+   on purpose: it must beat the per-field Tailwind utilities. */
+.staff-ui :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  background-color: var(--color-field);
+  border-color: var(--color-field-border);
+  color: var(--color-text);
+}
+.staff-ui :is(input, select, textarea)::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+.staff-ui :is(input:not([type='checkbox']):not([type='radio']), select, textarea):focus {
+  background-color: var(--color-surface);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 30%, transparent);
+  outline: none;
+}
+.staff-ui :is(input, select, textarea):disabled,
+.staff-ui input[readonly] {
+  opacity: 0.7;
+}
+
+/* ---- VIEWER UI (ADR-028): dashboard-template tokens ----------------------------------------
+   Names that Cargo360 already uses (primary, accent, success, destructive, warning, border) are
+   redefined only inside .viewer-ui so STAFF/ADMIN pages keep their look. Brand-new names
+   (background, card, muted, ...) are global but only the viewer uses them. */
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-input: #d6d6d2;
+  --color-ring: #121212;
+  --color-background: #efefed;
+  --color-foreground: #121212;
+  --color-secondary: #e7e7e4;
+  --color-secondary-foreground: #09090b;
+  --color-muted: #e7e7e4;
+  --color-muted-foreground: #5a5a57;
+  --color-popover: #fcfcfb;
+  --color-popover-foreground: #09090b;
+  --color-card: #fcfcfb;
+  --color-card-foreground: #09090b;
+  --color-danger: #dc2626;
+  --radius-lg: 0.5rem;
+  --radius-md: 0.375rem;
+  --radius-sm: 0.25rem;
+}
+
+.dark {
+  --color-input: #333331;
+  --color-ring: #ededeb;
+  --color-background: #0b0b0b;
+  --color-foreground: #ededeb;
+  --color-secondary: #262625;
+  --color-secondary-foreground: #ededeb;
+  --color-muted: #242423;
+  --color-muted-foreground: #a9a9a5;
+  --color-popover: #1a1a1a;
+  --color-popover-foreground: #ededeb;
+  --color-card: #161616;
+  --color-card-foreground: #ededeb;
+  --color-danger: #f87171;
+}
+
+.viewer-ui {
+  --color-border: #dcdcd8;
+  --color-primary: #121212;
+  --color-primary-foreground: #f6f6f4;
+  --color-accent: #e7e7e4;
+  --color-accent-foreground: #121212;
+  --color-destructive: #b1412a;
+  --color-success: #22735c;
+  --color-warning: #85580a;
+  --radius-lg: 1.375rem; /* cards */
+  --radius-md: 0.75rem;
+  font-family: 'Urbanist Variable', 'Inter Variable', sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+}
+
+.dark .viewer-ui {
+  --color-border: #2b2b2a;
+  --color-primary: #ededeb;
+  --color-primary-foreground: #111111;
+  --color-accent: #262625;
+  --color-accent-foreground: #ededeb;
+  --color-destructive: #f2937c;
+  --color-success: #6fd3b0;
+  --color-warning: #e8bd62;
+}
+
+/* Soft light behind the cards (ADR-057). On the shell only: popovers also carry .viewer-ui. */
+.viewer-shell {
+  background-image:
+    radial-gradient(60vmax 50vmax at 0% 0%, #dededa, transparent 70%),
+    radial-gradient(70vmax 60vmax at 100% 100%, #fbfbf9, transparent 70%);
+}
+.dark .viewer-shell {
+  background-image:
+    radial-gradient(60vmax 50vmax at 0% 0%, #1b1b1a, transparent 70%),
+    radial-gradient(70vmax 60vmax at 100% 100%, #171716, transparent 70%);
+}
+/* Primary is ink, so text links carry an underline instead of a colour. */
+.viewer-ui a.text-primary {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+.viewer-ui a.text-primary:hover {
+  text-decoration-color: currentColor;
+}
+/* Menus and tooltips render in a portal outside the shell. */
+:root:has(.viewer-shell) {
+  font-family: 'Urbanist Variable', 'Inter Variable', sans-serif;
+}
+
+.viewer-ui * {
+  border-color: var(--color-border);
+}
+
+/* Dashboard entrance: the title rises, then sections land one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .dash-title { animation: dash-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .dash-land > * { animation: dash-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .dash-land > :nth-child(2) { animation-delay: 0.07s; }
+  .dash-land > :nth-child(3) { animation-delay: 0.14s; }
+  .dash-land > :nth-child(4) { animation-delay: 0.21s; }
+  .dash-land > :nth-child(n + 5) { animation-delay: 0.28s; }
+}
+@keyframes dash-rise {
+  from { opacity: 0; transform: translateY(22px) scale(0.99); }
+}

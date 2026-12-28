@@ -1,0 +1,4 @@
+# Not Cargo360 code: Claude skills, graph output, local runtime
+.claude/
+graphify-out/
+tools/

@@ -1,0 +1,9 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+# UP017 (datetime.UTC) is 3.11+; local dev may still be on 3.10, production is 3.12.
+ignore = ["UP017"]
