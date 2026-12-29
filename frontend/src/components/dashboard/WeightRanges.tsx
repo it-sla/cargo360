@@ -51,8 +51,8 @@ const BAR_METRICS = [
   ['shipments', 'Shipments', 'count', 'shipments_share_pct'],
   ['chargeable_kg', 'Weight', 'kg', 'kg_share_pct'],
   ['freight_revenue', 'Revenue', 'money', 'revenue_share_pct'],
-  ['profit', 'Gross profit', 'money', 'profit_share_pct'],
-  ['our_profit', 'Our profit', 'money', 'our_profit_share_pct'],
+  ['profit', 'GRATE profit', 'money', 'profit_share_pct'],
+  ['our_profit', 'STPL profit', 'money', 'our_profit_share_pct'],
   ['profit_per_kg', 'Profit / kg', 'money', null],
 ] as const
 
@@ -116,9 +116,9 @@ const COLUMNS: { header: string; key: keyof WeightRow; kind: Kind }[] = [
   { header: 'Weight share', key: 'kg_share_pct', kind: 'pct' },
   { header: 'Freight revenue', key: 'freight_revenue', kind: 'money' },
   { header: 'MAWB cost', key: 'mawb_fee', kind: 'money' },
-  { header: 'Gross profit', key: 'profit', kind: 'money' },
+  { header: 'GRATE profit', key: 'profit', kind: 'money' },
   { header: 'UPS share', key: 'ups_share', kind: 'money' },
-  { header: 'Our profit', key: 'our_profit', kind: 'money' },
+  { header: 'STPL profit', key: 'our_profit', kind: 'money' },
   { header: 'Gross margin', key: 'margin_pct', kind: 'pct' },
   { header: 'Profit / kg', key: 'profit_per_kg', kind: 'money' },
   { header: 'Avg kg', key: 'avg_kg', kind: 'kg' },
@@ -150,7 +150,7 @@ const STICK = 'sticky left-0 text-left'
 export function WeightTable({ filters }: { filters: ReportFilterParams }) {
   const query = useByWeightRange(filters)
   const [sort, setSort] = useState<{ key: keyof WeightRow; asc: boolean } | null>(null)
-  const { hash } = useLocation()
+  const { hash, search } = useLocation()
   const ref = useRef<HTMLDivElement>(null)
   const loaded = !!query.data
   useEffect(() => {
@@ -202,7 +202,10 @@ export function WeightTable({ filters }: { filters: ReportFilterParams }) {
               <tbody>
                 {sorted.map((r) => (
                   <tr key={r.key}>
-                    <th scope="row" className={`${TD} ${STICK} bg-card font-medium`}>{r.label}</th>
+                    <th scope="row" className={`${TD} ${STICK} bg-card font-medium`}>
+                      <Link className="text-primary underline-offset-2 hover:underline"
+                        to={{ pathname: `/dashboard/shipments/weight/${r.key}`, search }}>{r.label}</Link>
+                    </th>
                     {cells(r)}
                   </tr>
                 ))}
@@ -214,7 +217,7 @@ export function WeightTable({ filters }: { filters: ReportFilterParams }) {
           </div>
         )}
         <p className={`p-3 ${muted}`}>
-          Gross profit includes losses. UPS share and our profit come from profitable shipments only, so together they can exceed gross profit.
+          GRATE profit includes losses. UPS share and STPL profit come from profitable shipments only, so together they can exceed GRATE profit.
         </p>
       </Card>
     </div>
@@ -222,7 +225,7 @@ export function WeightTable({ filters }: { filters: ReportFilterParams }) {
 }
 
 const MIX_METRICS = [
-  ['profit', 'Gross profit', 'money'],
+  ['profit', 'GRATE profit', 'money'],
   ['shipments', 'Shipments', 'count'],
   ['chargeable_kg', 'Weight', 'kg'],
 ] as const
@@ -239,7 +242,7 @@ export function CustomerWeightTable({ filters, onSelect }: {
       <div className="flex flex-wrap items-center justify-between gap-2 p-3">
         <div>
           <h2 className={heading}>Customers by weight range</h2>
-          <p className={muted}>Top 10 by gross profit. Outlined: each customer's most profitable range.</p>
+          <p className={muted}>Top 10 by GRATE profit. Outlined: each customer's most profitable range.</p>
         </div>
         <Switch label="Customer table measure" value={metric} onChange={setMetric}
           options={MIX_METRICS.map((m) => [m[0], m[1]] as const)} />

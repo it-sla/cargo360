@@ -23,9 +23,9 @@ export function ExportExcelButton({ label, filename, rows, extraColumns = [], hi
         'Chargeable kg': num(row.chargeable_kg),
         'Freight Revenue': num(row.freight_revenue),
         'MAWB fee': num(row.mawb_fee),
-        'Gross Profit': num(row.profit),
+        'GRATE Profit': num(row.profit),
         ...(hideUps ? {} : { 'UPS Share': num(row.ups_share) }),
-        'Our Profit': num(row.our_profit),
+        'STPL Profit': num(row.our_profit),
         'Margin %': row.margin_pct ? Number(row.margin_pct) / 100 : null,
       }
       for (const column of extraColumns) record[column.header] = column.render(row)
@@ -41,9 +41,9 @@ export function ExportExcelButton({ label, filename, rows, extraColumns = [], hi
           'Chargeable kg': 'decimal',
           'Freight Revenue': 'currency',
           'MAWB fee': 'currency',
-          'Gross Profit': 'currency',
+          'GRATE Profit': 'currency',
           'UPS Share': 'currency',
-          'Our Profit': 'currency',
+          'STPL Profit': 'currency',
           'Margin %': 'percent',
         },
       },

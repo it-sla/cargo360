@@ -9,6 +9,6 @@ export interface ExtraColumn {
 
 /** Profit in the comparison period for the same row (06 §3 `previous_period`); shown as-is, not computed (R4). */
 export const PREVIOUS_PROFIT_COLUMN: ExtraColumn = {
-  header: 'Prev. gross profit',
+  header: 'Prev. GRATE profit',
   render: (row) => (row.previous_period ? formatMoney(row.previous_period.profit) : '—'),
 }

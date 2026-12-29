@@ -15,7 +15,7 @@ import { formatKg, formatMoney, formatPercent } from '../lib/format'
 import { useReportFilters } from '../lib/reportFilters'
 import { useTheme } from '../lib/theme'
 
-const metrics = { profit: 'Gross profit', freight_revenue: 'Revenue', chargeable_kg: 'Weight' }
+const metrics = { profit: 'GRATE profit', freight_revenue: 'Revenue', chargeable_kg: 'Weight' }
 type RetryQuery = { isError: boolean; refetch: () => unknown }
 
 function Retry({ query, label }: { query: RetryQuery; label: string }) {
@@ -44,7 +44,7 @@ function MonthlyPerformance({ rows }: { rows: MetricRow[] }) {
     series: [{ name: metrics[metric], data: rows.map((r) => Number(r[metric])) }],
   })
   const targets = [
-    ['Gross profit', latest?.profit, latest?.grate_target, latest?.grate_achievement_pct, formatMoney],
+    ['GRATE profit', latest?.profit, latest?.grate_target, latest?.grate_achievement_pct, formatMoney],
     ['Weight', latest?.chargeable_kg, latest?.weight_target_kg, latest?.weight_achievement_pct, formatKg],
   ] as const
   return (
@@ -110,7 +110,7 @@ function Ranking({ airlines, rows, query }: { airlines?: boolean; rows?: MetricR
   return (
     <Card className="min-w-0 p-4 shadow-none">
       <div className="mb-3 flex justify-between">
-        <h2 className={heading}>{airlines ? 'Top airlines by weight' : 'Top products by gross profit'}</h2>
+        <h2 className={heading}>{airlines ? 'Top airlines by weight' : 'Top products by GRATE profit'}</h2>
         <Link className={link} to={{ pathname: airlines ? '/dashboard/airlines' : '/dashboard/products', search }}>View all →</Link>
       </div>
       {!rows?.length ? <p className={muted}>{query.isError ? <Retry query={query} label="Report" /> : rows ? 'No shipments in this period' : 'Loading…'}</p> :
@@ -118,7 +118,7 @@ function Ranking({ airlines, rows, query }: { airlines?: boolean; rows?: MetricR
           <table className="w-full text-right text-sm tabular-nums">
             <thead className={muted}><tr>
               <th className="py-2 text-left">{airlines ? 'Airline' : 'Product'}</th>
-              <th>Weight</th><th className="pl-3">{airlines ? 'Kg share' : 'Gross profit'}</th>
+              <th>Weight</th><th className="pl-3">{airlines ? 'Kg share' : 'GRATE profit'}</th>
             </tr></thead>
             <tbody className="divide-y divide-border">
               {rows.slice(0, 5).map((r) => <tr key={r.key}>
@@ -177,7 +177,7 @@ export function Dashboard() {
               <dl className="mt-3 grid grid-cols-2 gap-2">
                 <Measure label="Gross margin" value={k.margin_pct == null ? '—' : formatPercent(k.margin_pct)}
                   prior={prior.margin_pct == null ? '—' : formatPercent(prior.margin_pct)} />
-                <Measure label="Gross profit / kg" value={formatMoney(k.profit_per_kg)} prior={formatMoney(prior.profit_per_kg)} />
+                <Measure label="GRATE profit / kg" value={formatMoney(k.profit_per_kg)} prior={formatMoney(prior.profit_per_kg)} />
               </dl>
             </section>
             <section className="p-4">

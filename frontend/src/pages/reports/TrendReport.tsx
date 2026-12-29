@@ -89,7 +89,7 @@ export function TrendReport() {
       </DashSection>
       <DashSection title={`Calendar year comparison · ${year - 2} to ${year}`}>
         <Card className="mb-4 p-4">
-          <h2 className="mb-2 text-sm font-semibold text-foreground">Gross profit — year over year &amp; GRATE target</h2>
+          <h2 className="mb-2 text-sm font-semibold text-foreground">GRATE profit — year over year &amp; GRATE target</h2>
           <Chart option={yoy} />
         </Card>
         <Card className="mb-4 p-4">

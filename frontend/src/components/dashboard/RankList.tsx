@@ -26,7 +26,7 @@ export function RankList({ kind, rows }: { kind: 'customer' | 'country'; rows: M
             <caption className="sr-only">Top five {name} by freight revenue in USD</caption>
             <thead className="bg-muted/60 text-xs text-muted-foreground">
               <tr>
-                {[country ? 'Country' : 'Customer', 'Revenue', 'Gross profit', 'Shipments'].map((label) => (
+                {[country ? 'Country' : 'Customer', 'Revenue', 'GRATE profit', 'Shipments'].map((label) => (
                   <th key={label} scope="col" className="px-3 py-2.5 font-medium first:text-left">{label}</th>
                 ))}
               </tr>

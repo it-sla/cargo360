@@ -22,6 +22,7 @@ import { Shipments } from './pages/Shipments'
 import { Users } from './pages/Users'
 import { AesReport } from './pages/reports/AesReport'
 import { AirlineDetail, AirlinesReport } from './pages/reports/AirlinesReport'
+import { ShipmentsDrill } from './pages/reports/ShipmentsDrill'
 import { CustomerDirectory, CustomerProfile } from './pages/reports/CustomerDirectory'
 import { CustomersReport } from './pages/reports/CustomersReport'
 import { DestinationsReport } from './pages/reports/DestinationsReport'
@@ -177,6 +178,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole roles={ANALYTICS}>
             <CustomersReport />
+          </RequireRole>
+        ),
+      },
+      {
+        path: '/dashboard/shipments/:kind/:value',
+        element: (
+          <RequireRole roles={ANALYTICS}>
+            <ShipmentsDrill />
           </RequireRole>
         ),
       },

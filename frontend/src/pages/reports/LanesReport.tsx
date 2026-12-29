@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import { useByLane } from '../../api/useReports'
 import { Chart } from '../../components/dashboard/Chart'
 import { DashPage } from '../../components/dashboard/DashPage'
@@ -21,6 +22,7 @@ const EXTRA_COLUMNS: ExtraColumn[] = [
 /** Geography: lanes (origin-destination) with sell/cost per kg and win rate (06 §6). */
 export function LanesReport() {
   const [filters] = useReportFilters()
+  const { search } = useLocation()
   const dark = useTheme().theme === 'dark'
   const { data, isLoading, error } = useByLane(filters)
   const rows = data?.rows ?? []
@@ -50,7 +52,8 @@ export function LanesReport() {
         <div className="mb-2 flex justify-end">
           <ExportExcelButton filename="lanes.xlsx" rows={rows} extraColumns={EXTRA_COLUMNS} />
         </div>
-        <MetricTable rows={rows} totals={data?.totals} extraColumns={EXTRA_COLUMNS} />
+        <MetricTable rows={rows} totals={data?.totals} extraColumns={EXTRA_COLUMNS}
+          rowLink={(r) => ({ pathname: `/dashboard/shipments/lane/${r.key}-${r.id}`, search })} />
       </DashSection>
     </DashPage>
   )

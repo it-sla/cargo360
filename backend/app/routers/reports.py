@@ -80,10 +80,11 @@ def customer_shipments(
     q: str = "",
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
+    order: Literal["asc", "desc"] = "desc",
     f: svc.ReportFilters = Depends(report_filters),
     db: Session = Depends(get_db),
 ) -> dict:
-    return svc.customer_shipments(db, f, q, page, page_size)
+    return svc.customer_shipments(db, f, q, page, page_size, order)
 
 
 @router.get("/airline-shipments")
@@ -92,10 +93,25 @@ def airline_shipments(
     q: str = "",
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
+    order: Literal["asc", "desc"] = "desc",
     f: svc.ReportFilters = Depends(report_filters),
     db: Session = Depends(get_db),
 ) -> dict:
-    return svc.airline_shipments(db, f, q, page, page_size)
+    return svc.airline_shipments(db, f, q, page, page_size, order)
+
+
+@router.get("/shipments")
+def shipments(
+    q: str = "",
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=200),
+    order: Literal["asc", "desc"] = "desc",
+    origin: str | None = None,
+    shipment_type: Literal["CONSOLE", "SINGLE"] | None = None,
+    f: svc.ReportFilters = Depends(report_filters),
+    db: Session = Depends(get_db),
+) -> dict:
+    return svc.shipments(db, f, q, page, page_size, order, origin, shipment_type)
 
 
 @router.get("/by-airline")

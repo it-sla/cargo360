@@ -47,10 +47,10 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Customer Intelligence", path: "/dashboard/customers", icon: Users, group: "Sales Intelligence" },
   { label: "AE Performance", path: "/dashboard/aes", icon: UserCheck, group: "Sales Intelligence" },
   { label: "Sales Pipeline", path: "/dashboard/pipeline", icon: Filter, group: "Sales Intelligence" },
-  { label: "Territory & Geography", path: "/dashboard/destinations", alsoActive: ["/dashboard/lanes"], icon: MapPin, group: "Market Intelligence" },
+  { label: "Territory & Geography", path: "/dashboard/destinations", alsoActive: ["/dashboard/lanes", "/dashboard/shipments/lane"], icon: MapPin, group: "Market Intelligence" },
   { label: "Product Analysis", path: "/dashboard/products", icon: Package, group: "Market Intelligence" },
   { label: "Airline Analysis", path: "/dashboard/airlines", icon: Plane, group: "Operations & Costs" },
-  { label: "Operational Performance", path: "/dashboard/operations", icon: Activity, group: "Operations & Costs" },
+  { label: "Operational Performance", path: "/dashboard/operations", alsoActive: ["/dashboard/shipments/weight", "/dashboard/shipments/type"], icon: Activity, group: "Operations & Costs" },
 ];
 
 const GROUP_ORDER = ["Overview", "Sales Intelligence", "Market Intelligence", "Operations & Costs"];
@@ -64,7 +64,7 @@ const RESULT_PAGE = {
 
 function isItemActive(pathname: string, item: NavItem) {
   if (item.subItems) return item.subItems.some((s) => pathname === s.path);
-  return pathname === item.path || (item.path !== "/dashboard" && pathname.startsWith(`${item.path}/`)) || (item.alsoActive?.includes(pathname) ?? false);
+  return pathname === item.path || (item.path !== "/dashboard" && pathname.startsWith(`${item.path}/`)) || (item.alsoActive?.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ?? false);
 }
 
 function activeGroupFor(pathname: string): string {

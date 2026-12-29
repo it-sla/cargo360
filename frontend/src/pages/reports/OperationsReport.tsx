@@ -1,3 +1,4 @@
+import { Link, useLocation } from 'react-router-dom'
 import {
   useByAirline,
   useByDirection,
@@ -45,6 +46,7 @@ function MixCard({ title, rows }: { title: string; rows: MetricRow[] }) {
  * freight term / Locally-Nominated / direction mix. */
 export function OperationsReport() {
   const [filters] = useReportFilters()
+  const { search } = useLocation()
   const dark = useTheme().theme === 'dark'
   const consoles = useConsoles(filters)
   const airlines = useByAirline(filters)
@@ -62,9 +64,15 @@ export function OperationsReport() {
       <WeightTable filters={filters} />
       <DashSection title="Performance Summary">
         <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <KpiCard label="Console shipments" value={String(consoleRow?.shipments ?? 0)} formatter={(v) => v} />
+          <Link className="block rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-primary [&>*]:h-full [&>*]:hover:border-primary"
+            to={{ pathname: '/dashboard/shipments/type/CONSOLE', search }}>
+            <KpiCard label="Console shipments" value={String(consoleRow?.shipments ?? 0)} formatter={(v) => v} hint="View shipments" />
+          </Link>
           <KpiCard label="Console profit/kg" value={consoleRow?.profit_per_kg ?? '0.00'} formatter={formatMoney} />
-          <KpiCard label="Single shipments" value={String(singleRow?.shipments ?? 0)} formatter={(v) => v} />
+          <Link className="block rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-primary [&>*]:h-full [&>*]:hover:border-primary"
+            to={{ pathname: '/dashboard/shipments/type/SINGLE', search }}>
+            <KpiCard label="Single shipments" value={String(singleRow?.shipments ?? 0)} formatter={(v) => v} hint="View shipments" />
+          </Link>
           <KpiCard label="Single profit/kg" value={singleRow?.profit_per_kg ?? '0.00'} formatter={formatMoney} />
         </div>
       </DashSection>

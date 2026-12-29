@@ -537,6 +537,9 @@ export interface SettingPatch {
 // --- 4.10 Reports (06-reports-and-insights.md) ---
 
 export interface ReportFilterParams {
+  origin?: string
+  shipment_type?: string
+  order?: 'asc' | 'desc'
   date_from?: string
   date_to?: string
   direction?: Direction

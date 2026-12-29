@@ -127,6 +127,26 @@ def test_customer_shipments(client, staff_h, viewer_h, ids):
     assert client.get(url, params={"customer_id": 999999}, headers=viewer_h).status_code == 404
 
 
+def test_report_shipments(client, staff_h, viewer_h, ids):
+    """The lane, weight-range and console/single drill-downs, ordered by booking date."""
+    add(client, staff_h, ids, 95, "80.00", booking_date="2026-02-01")
+    add(client, staff_h, ids, 96, "400.00")
+    url = "/api/v1/reports/shipments"
+    out = get(client, viewer_h, url)
+    assert [r["booking_date"] for r in out["rows"]] == ["2026-03-05", "2026-02-01"]
+    out = get(client, viewer_h, url, order="asc")
+    assert [r["booking_date"] for r in out["rows"]] == ["2026-02-01", "2026-03-05"]
+    assert get(client, viewer_h, url, weight_range="70_100")["total"] == 1
+    assert get(client, viewer_h, url, shipment_type="SINGLE")["total"] == 2
+    assert get(client, viewer_h, url, shipment_type="CONSOLE")["total"] == 0
+    (lane,) = get(client, viewer_h, "/api/v1/reports/by-lane")["rows"]
+    origin = lane["key"].split("-")[0]
+    hit = get(client, viewer_h, url, origin=origin, destination_airport_id=lane["id"])
+    assert hit["total"] == lane["shipments"] == 2
+    assert get(client, viewer_h, url, origin="ZZZ")["total"] == 0
+    assert client.get(url, headers=staff_h).status_code == 403
+
+
 def test_airline_shipments(client, staff_h, viewer_h, ids):
     """The list behind an Airline Analysis row has the same shipments and money as that row."""
     add(client, staff_h, ids, 92, "100.00")

@@ -28,7 +28,7 @@ const COLUMNS = [
   ['shipments', 'Shipments'],
   ['chargeable_kg', 'Chargeable kg'],
   ['freight_revenue', 'Freight revenue'],
-  ['profit', 'Gross profit'],
+  ['profit', 'GRATE profit'],
   ['last_booking_date', 'Last booking'],
 ] as const
 type SortKey = (typeof COLUMNS)[number][0]
@@ -102,7 +102,7 @@ function Top({ title, rows }: { title: string; rows: MetricRow[] }) {
       <h2 className="mb-2 text-sm font-semibold text-foreground">{title}</h2>
       {!rows.length ? <p className="text-sm text-muted-foreground">No data in this period.</p> : (
         <table className={TABLE}>
-          <thead><tr><th className={TH}>Name</th><th className={TH}>Shipments</th><th className={TH}>Gross profit</th></tr></thead>
+          <thead><tr><th className={TH}>Name</th><th className={TH}>Shipments</th><th className={TH}>GRATE profit</th></tr></thead>
           <tbody>
             {rows.slice(0, 5).map((r) => (
               <tr key={r.key}>

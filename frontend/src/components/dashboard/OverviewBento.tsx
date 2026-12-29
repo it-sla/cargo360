@@ -134,7 +134,7 @@ export function OverviewBento({ filters }: { filters: ReportFilterParams }) {
         note: (
           <>
             Profit <span className="text-foreground/80">{formatMoney(k.profit)}</span>
-            <span className="block">Our profit <span className="text-foreground/80">{formatMoney(k.our_profit)}</span></span>
+            <span className="block">STPL profit <span className="text-foreground/80">{formatMoney(k.our_profit)}</span></span>
             {latest?.grate_achievement_pct && <span className="block">{latest.key} GRATE target <span className="text-foreground/80">{formatPercent(latest.grate_achievement_pct)}</span></span>}
           </>
         ),

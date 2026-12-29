@@ -6,9 +6,9 @@ import { Card } from '../../viewer/ui/card'
 
 const metrics = [
   ['freight_revenue', 'Freight Revenue'],
-  ['profit', 'Gross Profit'],
+  ['profit', 'GRATE Profit'],
   ['ups_share', 'UPS Share'],
-  ['our_profit', 'Our Profit'],
+  ['our_profit', 'STPL Profit'],
 ] as const
 
 /** Counts up to the server's figure; the last frame is exactly that string (R4: display only). */
@@ -51,7 +51,7 @@ export function FinancialSummary({ row, comparison, hideUps }: { row: MetricRow;
         ))}
       </dl>
       <p className="px-1 text-xs text-muted-foreground">
-        Gross profit includes losses. Only positive shipment profits are split 50/50 with UPS.
+        GRATE profit includes losses. Only positive shipment profits are split 50/50 with UPS.
       </p>
     </section>
   )

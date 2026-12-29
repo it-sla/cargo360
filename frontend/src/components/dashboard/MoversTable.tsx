@@ -45,10 +45,10 @@ export function MoversTable({ data }: { data: CustomerMoversOut }) {
       ) : (
         <div className="overflow-auto">
           <table className="block w-full text-right text-sm tabular-nums lg:table">
-            <caption className="sr-only">Customer revenue {labels[group].toLowerCase()} in USD. Shipments, weight and gross profit refer to the selected period.</caption>
+            <caption className="sr-only">Customer revenue {labels[group].toLowerCase()} in USD. Shipments, weight and GRATE profit refer to the selected period.</caption>
             <thead className="bg-muted/60 text-xs text-muted-foreground max-lg:sr-only">
               <tr>
-                {['Customer', 'Previous revenue', 'Current revenue', 'Change', 'Growth', 'Shipments', 'Chargeable weight', 'Gross profit'].map((title) => (
+                {['Customer', 'Previous revenue', 'Current revenue', 'Change', 'Growth', 'Shipments', 'Chargeable weight', 'GRATE profit'].map((title) => (
                   <th key={title} scope="col" className="px-3 py-3 font-medium first:text-left">{title}</th>
                 ))}
               </tr>
@@ -65,7 +65,7 @@ export function MoversTable({ data }: { data: CustomerMoversOut }) {
                   ['Growth', growth, tone],
                   ['Shipments', String(r.shipments), ''],
                   ['Chargeable weight', formatKg(r.chargeable_kg), ''],
-                  ['Gross profit', formatMoney(r.cur_profit), r.cur_profit.startsWith('-') ? 'text-destructive' : ''],
+                  ['GRATE profit', formatMoney(r.cur_profit), r.cur_profit.startsWith('-') ? 'text-destructive' : ''],
                 ]
                 return (
                   <tr key={r.customer_id} className="grid grid-cols-2 gap-3 border-t border-border p-4 hover:bg-muted/40 sm:grid-cols-4 lg:table-row lg:border-0 lg:p-0">

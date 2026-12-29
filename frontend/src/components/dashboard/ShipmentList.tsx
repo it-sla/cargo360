@@ -22,9 +22,9 @@ const COLUMNS: Column[] = [
   { header: 'Chargeable kg', cell: (r) => formatKg(r.chargeable_kg) },
   { header: 'Freight revenue', cell: (r) => formatMoney(r.freight_revenue) },
   { header: 'MAWB fee', cell: (r) => formatMoney(r.mawb_fee), full: true },
-  { header: 'Gross profit', cell: (r) => formatMoney(r.profit), signed: true },
+  { header: 'GRATE profit', cell: (r) => formatMoney(r.profit), signed: true },
   { header: 'UPS share', cell: (r) => money(r.ups_share), full: true },
-  { header: 'Our profit', cell: (r) => money(r.our_profit), full: true },
+  { header: 'STPL profit', cell: (r) => money(r.our_profit), full: true },
   { header: 'Margin %', cell: (r) => (r.margin_pct === null ? '—' : formatPercent(r.margin_pct)), full: true, signed: true },
 ]
 
@@ -38,7 +38,8 @@ export function ShipmentList({ useRows, filters, full }: {
 }) {
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
-  const { data, isLoading, isError, refetch } = useRows({ ...filters, q, page, page_size: PAGE_SIZE })
+  const [order, setOrder] = useState<'desc' | 'asc'>('desc')
+  const { data, isLoading, isError, refetch } = useRows({ ...filters, q, page, order, page_size: PAGE_SIZE })
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE))
   const columns = COLUMNS.filter((c) => full || !c.full)
   return (
@@ -52,7 +53,18 @@ export function ShipmentList({ useRows, filters, full }: {
       <Card className="overflow-x-auto p-0 shadow-none">
         <table className={`w-full ${full ? 'text-xs [&_:is(td,th)]:px-1.5 [&_:is(td,th):first-child]:pl-3 [&_:is(td,th):last-child]:pr-3' : 'text-sm [&_:is(td,th)]:px-3'}`}>
           <thead>
-            <tr>{columns.map((c) => <th key={c.header} scope="col" className={`${TH} ${c.text ? 'text-left' : 'text-right'}`}>{c.header}</th>)}</tr>
+            <tr>{columns.map((c) => (
+              <th key={c.header} scope="col" className={`${TH} ${c.text ? 'text-left' : 'text-right'}`}
+                aria-sort={c.header === 'Date' ? (order === 'asc' ? 'ascending' : 'descending') : undefined}>
+                {c.header === 'Date' ? (
+                  <button type="button" className="py-1 font-medium hover:text-foreground"
+                    title={order === 'asc' ? 'Oldest first. Click for newest first.' : 'Newest first. Click for oldest first.'}
+                    onClick={() => { setOrder(order === 'asc' ? 'desc' : 'asc'); setPage(1) }}>
+                    Date <span aria-hidden="true">{order === 'asc' ? '▲' : '▼'}</span>
+                  </button>
+                ) : c.header}
+              </th>
+            ))}</tr>
           </thead>
           <tbody>
             {data?.rows.map((r) => (

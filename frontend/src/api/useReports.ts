@@ -15,6 +15,7 @@ import type {
   KpisOut,
   PipelineOut,
   ReportFilterParams,
+  ReportShipmentRow,
   ReportResponse,
 } from './types'
 
@@ -86,6 +87,8 @@ export const useByWonType = (p: ReportFilterParams) => useReport('by-won-type', 
 export const useByDirection = (p: ReportFilterParams) => useReport('by-direction', p)
 export const useAirlineShipments = (p: ReportFilterParams) =>
   useGet<AirlineShipmentsOut>('airline-shipments', p)
+export const useReportShipments = (p: ReportFilterParams) =>
+  useGet<{ rows: ReportShipmentRow[]; total: number }>('shipments', p)
 export const useCustomerShipments = (p: ReportFilterParams) =>
   useGet<CustomerShipmentsOut>('customer-shipments', p)
 export const useCustomerMix = (p: ReportFilterParams) => useGet<CustomerMixOut>('customer-mix', p)

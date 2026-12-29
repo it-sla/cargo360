@@ -312,6 +312,7 @@ def by_lane(db: Session, f: ReportFilters) -> dict:
     for r in db.execute(stmt):
         key = f"{r.origin_code}-{r.code}"
         metric = _row_to_metric(key, key, r)
+        metric["id"] = r.id  # destination airport, for the shipment drill-down
         win = _win_rate(db, Inquiry.destination_airport_id == r.id, date_from, date_to)
         metric["inquiries"] = win["inquiries"]
         metric["win_rate_pct"] = win["win_rate_pct"]
@@ -344,11 +345,21 @@ def by_customer(db: Session, f: ReportFilters) -> dict:
     return {"rows": rows, "totals": _totals_row(db, f)}
 
 
-def _shipment_list(db: Session, f: ReportFilters, q: str, page: int, page_size: int) -> dict:
-    """Newest first; `q` matches HAWB no, MAWB no or customer name."""
+def _shipment_list(
+    db: Session,
+    f: ReportFilters,
+    q: str,
+    page: int,
+    page_size: int,
+    order: str = "desc",
+    *where,
+) -> dict:
+    """Ordered by booking date; `q` matches HAWB no, MAWB no or customer name."""
     stmt = _apply(
         select(Hawb, Airport.code, Mawb.mawb_no, Customer.name.label("customer")), f
     ).outerjoin(Customer, Hawb.customer_id == Customer.id)
+    if where:
+        stmt = stmt.where(*where)
     if q.strip():
         stmt = stmt.where(
             or_(
@@ -361,7 +372,8 @@ def _shipment_list(db: Session, f: ReportFilters, q: str, page: int, page_size: 
     total = db.scalar(
         select(func.count()).select_from(stmt.with_only_columns(Hawb.hawb_no).subquery())
     )
-    stmt = stmt.order_by(Hawb.booking_date.desc(), Hawb.hawb_no)
+    by_date = Hawb.booking_date.asc() if order == "asc" else Hawb.booking_date.desc()
+    stmt = stmt.order_by(by_date, Hawb.hawb_no)
     rows = db.execute(stmt.offset((page - 1) * page_size).limit(page_size)).all()
     return {
         "rows": [
@@ -390,7 +402,36 @@ def _shipment_list(db: Session, f: ReportFilters, q: str, page: int, page_size: 
     }
 
 
-def airline_shipments(db: Session, f: ReportFilters, q: str, page: int, page_size: int) -> dict:
+def shipments(
+    db: Session,
+    f: ReportFilters,
+    q: str,
+    page: int,
+    page_size: int,
+    order: str,
+    origin: str | None,
+    shipment_type: str | None,
+) -> dict:
+    """The shipments behind a lane, weight range or console/single figure."""
+    where = []
+    if origin:
+        where.append(
+            Mawb.origin_airport_id.in_(select(Airport.id).where(Airport.code == origin.upper()))
+        )
+    if shipment_type:
+        # same rule as `consoles`: every HAWB on the MAWB counts, filtered or not
+        consoles_ = select(Hawb.mawb_id).group_by(Hawb.mawb_id).having(func.count() > 1)
+        where.append(
+            Hawb.mawb_id.in_(consoles_)
+            if shipment_type == "CONSOLE"
+            else Hawb.mawb_id.not_in(consoles_)
+        )
+    return _shipment_list(db, f, q, page, page_size, order, *where)
+
+
+def airline_shipments(
+    db: Session, f: ReportFilters, q: str, page: int, page_size: int, order: str = "desc"
+) -> dict:
     """The shipments behind one Airline Analysis row, so FC stays out as it does there."""
     airline = db.get(Airline, f.airline_id)
     if airline is None:
@@ -402,11 +443,13 @@ def airline_shipments(db: Session, f: ReportFilters, q: str, page: int, page_siz
             "iata_code": airline.iata_code,
             "awb_prefix": airline.awb_prefix,
         },
-        **_shipment_list(db, f, q, page, page_size),
+        **_shipment_list(db, f, q, page, page_size, order),
     }
 
 
-def customer_shipments(db: Session, f: ReportFilters, q: str, page: int, page_size: int) -> dict:
+def customer_shipments(
+    db: Session, f: ReportFilters, q: str, page: int, page_size: int, order: str = "desc"
+) -> dict:
     """One customer's profile header and shipment list (Q70). FC rows are listed (marked by
     their term) although totals leave them out (ADR-044)."""
     customer = db.get(Customer, f.customer_id)
@@ -425,7 +468,7 @@ def customer_shipments(db: Session, f: ReportFilters, q: str, page: int, page_si
             "first_booking": first.isoformat() if first else None,
             "last_booking": last.isoformat() if last else None,
         },
-        **_shipment_list(db, replace(f, with_fc=True), q, page, page_size),
+        **_shipment_list(db, replace(f, with_fc=True), q, page, page_size, order),
     }
 
 

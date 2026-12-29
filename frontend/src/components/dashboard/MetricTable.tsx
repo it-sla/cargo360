@@ -25,9 +25,9 @@ const COLUMNS: { header: string; key: SortKey }[] = [
   { header: 'Kg', key: 'chargeable_kg' },
   { header: 'Freight Revenue', key: 'freight_revenue' },
   { header: 'MAWB fee', key: 'mawb_fee' },
-  { header: 'Gross Profit', key: 'profit' },
+  { header: 'GRATE Profit', key: 'profit' },
   { header: 'UPS Share', key: 'ups_share' },
-  { header: 'Our Profit', key: 'our_profit' },
+  { header: 'STPL Profit', key: 'our_profit' },
   { header: 'Margin %', key: 'margin_pct' },
 ]
 
