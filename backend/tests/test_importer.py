@@ -203,6 +203,16 @@ def test_console_of_two_hawbs_shares_one_mawb(db: Session):
     assert {h.mawb_fee for h in hawbs} == {Decimal("300.00"), Decimal("100.00")}
 
 
+def test_flight_date_is_the_sheet_date(db: Session):
+    _run(db, _default_workbook(), dry_run=False)
+    mawbs = db.scalars(select(Mawb)).all()
+    assert mawbs
+    for mawb in mawbs:
+        assert mawb.flight_date == min(
+            db.scalars(select(Hawb.booking_date).where(Hawb.mawb_id == mawb.id))
+        )
+
+
 def test_backtick_ae_stripped(db: Session):
     _run(db, _default_workbook(), dry_run=False)
     inquiry = db.scalar(select(Inquiry))

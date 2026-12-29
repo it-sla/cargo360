@@ -20,6 +20,7 @@ backups/
 !.env.prod.example
 *.dump
 *.xlsx
+!backend/app/assets/marking.xlsx
 *.xls
 *.log
 *.tsbuildinfo

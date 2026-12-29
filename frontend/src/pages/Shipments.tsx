@@ -407,6 +407,14 @@ export function Shipments() {
                   >
                     ⧉
                   </button>
+                  <Link
+                    to={`/marking?hawb=${encodeURIComponent(row.hawb_no)}`}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`Marking for ${row.hawb_no}`}
+                    className="mt-1 block w-fit rounded border border-border px-1 text-xs text-text-muted hover:bg-surface"
+                  >
+                    Marking
+                  </Link>
                 </td>
                 <td className="px-2 py-1.5 truncate">
                   <span className="block truncate">{row.mawb_no}</span>

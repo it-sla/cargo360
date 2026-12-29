@@ -65,11 +65,21 @@ export function useDeleteHawb() {
 
 /** The .xlsx endpoints are binary downloads behind auth, so they can't be a plain <a href>
  * — fetch with the token header and save the blob (05-frontend.md §4). */
-async function downloadXlsx(path: string, query: URLSearchParams, filename: string): Promise<void> {
+async function downloadXlsx(
+  path: string,
+  query: URLSearchParams,
+  filename: string,
+  body?: unknown,
+): Promise<void> {
   const base = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
   const qs = query.toString()
   const response = await fetch(`${base}${path}${qs ? `?${qs}` : ''}`, {
-    headers: { Authorization: `Bearer ${getToken()}` },
+    method: body ? 'POST' : 'GET',
+    headers: {
+      Authorization: `Bearer ${getToken()}`,
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
   })
   if (!response.ok) throw new Error('Export failed')
   const blob = await response.blob()
@@ -87,6 +97,20 @@ export async function downloadHawbsExport(params: HawbListParams): Promise<void>
     if (value !== undefined && key !== 'page' && key !== 'page_size') query.set(key, String(value))
   }
   await downloadXlsx('/hawbs/export.xlsx', query, 'hawbs.xlsx')
+}
+
+export interface Marking {
+  consignee: string
+  carrier: string
+  flight: string
+  mawb: string
+  hawb: string
+  destination: string
+}
+
+export async function downloadMarking(label: Marking): Promise<void> {
+  const name = label.hawb.split('/')[0].replace(/[^0-9A-Za-z]/g, '')
+  await downloadXlsx('/marking/export.xlsx', new URLSearchParams(), `marking-${name || 'label'}.xlsx`, label)
 }
 
 /** GET /hawbs/billing.xlsx — the billing detail report (ADR-039). Dates are yyyy-mm-dd. */

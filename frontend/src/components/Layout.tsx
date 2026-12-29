@@ -1,5 +1,6 @@
 import {
   Calculator,
+  Tag,
   Database,
   FileSpreadsheet,
   Filter,
@@ -41,6 +42,7 @@ const NAV_GROUPS: NavGroup[] = [
   { label: 'MAWBs', to: '/mawbs', icon: PlaneTakeoff, roles: OPERATIONS_ROLES },
   { label: 'Inquiries', to: '/inquiries', icon: MessageSquareText, roles: OPERATIONS_ROLES },
   { label: 'Pipeline', to: '/pipeline', icon: Filter, roles: OPERATIONS_ROLES },
+  { label: 'Marking', to: '/marking', icon: Tag, roles: OPERATIONS_ROLES },
   { label: 'Calculator', to: '/calculator', icon: Calculator, roles: OPERATIONS_ROLES },
   { label: 'Reports', to: '/reports', icon: FileSpreadsheet, roles: OPERATIONS_ROLES },
   {

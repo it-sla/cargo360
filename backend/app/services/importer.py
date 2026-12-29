@@ -679,12 +679,15 @@ def _import_np_wins(
                 mawb_no=mawb_no,
                 airline_id=lookups.airlines_by_prefix[mawb_no[:3]].id,
                 origin_airport_id=origin_airport_id,
-                flight_date=None,
                 total_cost=ZERO,
             )
             db.add(mawb)
             db.flush()
             report.counts["mawbs_created"] += 1
+
+        # The sheet's "Date" is the flight date (developer, 2026-12-29). Keep a typed one.
+        if mawb.flight_date is None:
+            mawb.flight_date = min(s["booking_date"] for s in staged_rows)
 
         hawbs = []
         for staged in staged_rows:

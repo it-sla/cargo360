@@ -12,6 +12,7 @@ from app.routers import (
     import_issues,
     importer,
     inquiries,
+    marking,
     masters,
     mawbs,
     notifications,
@@ -43,6 +44,7 @@ app.include_router(mawbs.router, prefix=API, dependencies=protected)
 app.include_router(hawbs.router, prefix=API, dependencies=protected)
 app.include_router(calc.router, prefix=API, dependencies=protected)
 app.include_router(quotes.router, prefix=API, dependencies=protected)
+app.include_router(marking.router, prefix=API, dependencies=protected)
 app.include_router(inquiries.router, prefix=API, dependencies=protected)
 app.include_router(targets.router, prefix=API, dependencies=protected)
 app.include_router(reports.router, prefix=API, dependencies=protected)

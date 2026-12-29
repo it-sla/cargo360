@@ -6,6 +6,7 @@ import { Dashboard } from './pages/Dashboard'
 import { OverviewDetails } from './pages/OverviewDetails'
 import { Entry } from './pages/Entry'
 import { Calculator } from './pages/Calculator'
+import { Marking } from './pages/Marking'
 import { DataQuality } from './pages/DataQuality'
 import { FollowUps } from './pages/FollowUps'
 import { Import } from './pages/Import'
@@ -58,6 +59,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole roles={OPERATIONS}>
             <Calculator />
+          </RequireRole>
+        ),
+      },
+      {
+        path: '/marking',
+        element: (
+          <RequireRole roles={OPERATIONS}>
+            <Marking />
           </RequireRole>
         ),
       },
