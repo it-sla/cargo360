@@ -108,9 +108,18 @@ export interface Marking {
   destination: string
 }
 
+/** "Acme Co, NY" on 29 Dec 2026 → "Acme Co, NY 2026-12-29.xlsx" (the day it is downloaded). */
+export function markingFileName(consignee: string, today = new Date()): string {
+  // Windows rejects these characters in file names.
+  const name = consignee.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
+  const date = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join('-')
+  return `${name || 'Marking'} ${date}.xlsx`
+}
+
 export async function downloadMarking(label: Marking): Promise<void> {
-  const name = label.hawb.split('/')[0].replace(/[^0-9A-Za-z]/g, '')
-  await downloadXlsx('/marking/export.xlsx', new URLSearchParams(), `marking-${name || 'label'}.xlsx`, label)
+  await downloadXlsx('/marking/export.xlsx', new URLSearchParams(), markingFileName(label.consignee), label)
 }
 
 /** GET /hawbs/billing.xlsx — the billing detail report (ADR-039). Dates are yyyy-mm-dd. */
