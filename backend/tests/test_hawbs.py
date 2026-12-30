@@ -182,7 +182,12 @@ def test_mawb_fee_and_override_flag_must_agree(client, ids, staff_h):
 
 
 def _make_inquiry(client, headers, **over):
-    payload = {"inquiry_date": "2026-01-01", "direction": "EXPORT", **over}
+    payload = {
+        "inquiry_date": "2026-01-01",
+        "direction": "EXPORT",
+        "shipper_text": "Demo Shipper",
+        **over,
+    }
     r = client.post("/api/v1/inquiries", json=payload, headers=headers)
     assert r.status_code == 201, r.text
     return r.json()["id"]

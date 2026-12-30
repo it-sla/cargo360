@@ -23,6 +23,7 @@ import {
   NEW_HAWB_NO,
   type HawbFormValues,
 } from '../lib/hawbSchema'
+import { formatKg } from '../lib/format'
 import { useMawbDetail } from '../api/useMawbDetail'
 import { clearEntryDraft, readEntryDraft, useSaveEntryDraft } from '../lib/useEntryDraft'
 import type { DuplicatePrefill } from './Shipments'
@@ -201,6 +202,21 @@ export function Entry() {
         values.consignee_id === null && linked.consignee_text && `Consignee: “${linked.consignee_text}”`,
       ].filter(Boolean)
     : []
+
+  const stillNeeded = [
+    !confirmedMawbNo && 'MAWB',
+    values.hawb_no === '' && 'HAWB no.',
+    values.shipper_id === null && 'shipper',
+    values.consignee_id === null && 'consignee',
+    values.consignee_postal === '' && 'postal code',
+    values.destination_airport_id === null && 'destination',
+    values.service === null && 'service',
+    values.freight_term === 'PP' && values.incoterm === null && 'DDP/DDU',
+    values.selling_rate === '' && 'selling rate',
+    !values.dimensions.every(lineIsComplete) &&
+      `box sizes${linked?.chargeable_kg && !linked.dimensions ? ` (quoted ${formatKg(linked.chargeable_kg)})` : ''}`,
+    values.af === '' && 'AF',
+  ].filter(Boolean)
 
   // "Duplicate" on /shipments (05-frontend.md §4) pre-fills only these fields, once on mount.
   useEffect(() => {
@@ -409,8 +425,8 @@ export function Entry() {
                 ) : (
                   <>
                     <p>
-                      Filled in from inquiry #{linked.id}. Add the MAWB, HAWB number, AF and anything
-                      still empty, and change the rate if it is different now.
+                      Filled in from inquiry #{linked.id}. Change the rate if it is different now.
+                      {stillNeeded.length > 0 && <> Still needed: <strong>{stillNeeded.join(', ')}</strong>.</>}
                     </p>
                     {unmatched.length > 0 && (
                       <p className="mt-1">
@@ -452,6 +468,7 @@ export function Entry() {
                   onCleared={() => setConfirmedMawbNo(null)}
                   active={activeStep === 'mawb'}
                   justSavedHawbNo={justSavedHawbNo}
+                  quotedAirline={linked && !linked.hawb_no ? linked.airline : null}
                 />
                 <fieldset disabled={disabled} className="space-y-4 disabled:opacity-50">
                   <ShipmentPanel

@@ -32,6 +32,27 @@ class PreviewIn(BaseModel):
         return self
 
 
+class SellingIn(BaseModel):
+    """Weight and selling total before a MAWB or HAWB exists (the inquiry form, Q72)."""
+
+    dimensions: list[DimensionIn] | None = Field(None, min_length=1)
+    chargeable_kg: KgIn | None = None
+    selling_rate: RateIn | None = None
+
+    @model_validator(mode="after")
+    def _weight_source(self):
+        if self.dimensions is None and self.chargeable_kg is None:
+            raise ValueError("give dimensions or chargeable_kg")
+        return self
+
+
+class SellingOut(BaseModel):
+    actual_kg: Money | None
+    volumetric_kg: Money | None
+    chargeable_kg: Money
+    selling_total: Money | None
+
+
 class PreviewHawb(BaseModel):
     # pu/tc/c16/c79/c90: the computed charge lines for `service`/`chargeable_kg` — the
     # frontend displays these rather than computing them (CLAUDE.md R4).

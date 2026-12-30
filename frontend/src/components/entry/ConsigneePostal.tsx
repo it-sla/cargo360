@@ -7,7 +7,7 @@ import { Field } from '../ui/Field'
 /** The consignee's postal code (Q62): required on every HAWB. Pre-filled from the chosen
  * consignee when it already has one; whatever is typed is saved onto the party on Save.
  * A code given on the linked inquiry is newer than the stored one, so it wins (Q71). */
-export function ConsigneePostal({ inquiryPostal }: { inquiryPostal?: string | null }) {
+export function ConsigneePostal({ inquiryPostal, required = true }: { inquiryPostal?: string | null; required?: boolean }) {
   const {
     register,
     watch,
@@ -16,7 +16,7 @@ export function ConsigneePostal({ inquiryPostal }: { inquiryPostal?: string | nu
   } = useFormContext<HawbFormValues>()
   const id = watch('consignee_id')
   // looked up by id, so it is found however many parties have a similar name
-  const { data } = useMasterList('parties', { id, active: 'all' }, id !== null)
+  const { data } = useMasterList('parties', { id, active: 'all' }, !!id) // 0 = a typed name that is not saved yet
   const stored = (data?.items as { id: number; postal_code: string | null }[] | undefined)?.find(
     (p) => p.id === id,
   )?.postal_code
@@ -30,7 +30,7 @@ export function ConsigneePostal({ inquiryPostal }: { inquiryPostal?: string | nu
   }, [id, stored, inquiryPostal])
 
   return (
-    <Field label="Consignee postal code" required error={errors.consignee_postal?.message} htmlFor="consignee_postal">
+    <Field label="Consignee postal code" required={required} error={errors.consignee_postal?.message} htmlFor="consignee_postal">
       <input
         id="consignee_postal"
         className="w-full rounded-md border border-border px-3 py-2 text-sm uppercase"

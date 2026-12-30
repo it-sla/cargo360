@@ -24,12 +24,14 @@ interface Props {
   onCleared: () => void
   active: boolean
   justSavedHawbNo: string | null
+  /** The airline quoted on the linked inquiry (Q72): shown, and warned about when it differs. */
+  quotedAirline?: { iata_code: string; name: string } | null
 }
 
 /** Panel 1 — MAWB (05-frontend.md §3). Confirms an existing or newly created MAWB before
  * Panels 2-3 (the caller) become usable. */
 export const MawbPanel = forwardRef<HTMLElement, Props>(function MawbPanel(
-  { confirmedMawbNo, onConfirmed, onCleared, active, justSavedHawbNo },
+  { confirmedMawbNo, onConfirmed, onCleared, active, justSavedHawbNo, quotedAirline },
   ref,
 ) {
   const [rawInput, setRawInput] = useState(confirmedMawbNo ?? '')
@@ -48,6 +50,9 @@ export const MawbPanel = forwardRef<HTMLElement, Props>(function MawbPanel(
   const createMawb = useCreateMawb()
   const detail = useMawbDetail(confirmedMawbNo)
   const patchMawb = usePatchMawb()
+
+  const mawbAirline = confirmedMawbNo ? detail.data?.airline : (existing?.airline ?? notFoundGuess)
+  const airlineDiffers = !!quotedAirline && !!mawbAirline && mawbAirline.iata_code !== quotedAirline.iata_code
 
   async function saveMawbField(key: MawbFieldKey, value: string, current: string) {
     if (!confirmedMawbNo || value === current) return
@@ -119,6 +124,18 @@ export const MawbPanel = forwardRef<HTMLElement, Props>(function MawbPanel(
           className="w-full rounded-md border border-border px-3 py-2 text-sm"
         />
       </Field>
+
+      {quotedAirline && (
+        <p className="mt-2 text-sm text-text-muted">
+          Airline quoted on the inquiry: {quotedAirline.iata_code} — {quotedAirline.name}
+        </p>
+      )}
+      {airlineDiffers && (
+        <p role="status" className="mt-2 rounded-md bg-yellow-50 px-3 py-2 text-sm text-yellow-800">
+          This MAWB is {mawbAirline.iata_code} — {mawbAirline.name}, not the airline you quoted. You
+          can still save if the airline changed.
+        </p>
+      )}
 
       {!confirmedMawbNo && existing && (
         <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">

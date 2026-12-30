@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.schemas.common import KgIn, Money, ORMModel
 from app.schemas.hawb import (
@@ -15,7 +15,7 @@ from app.schemas.hawb import (
     WonType,
 )
 from app.schemas.masters import PostalCode
-from app.schemas.mawb import AirportRef, NamedRef
+from app.schemas.mawb import AirlineRef, AirportRef, NamedRef
 
 LostReason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -31,6 +31,7 @@ class InquiryIn(BaseModel):
     consignee_text: str | None = None
     destination_airport_id: int | None = None
     product_id: int | None = None
+    airline_id: int | None = None
     chargeable_kg: KgIn | None = None
     pieces: int | None = Field(None, ge=0)
     freight_term: FreightTerm | None = None
@@ -42,6 +43,12 @@ class InquiryIn(BaseModel):
     won_type: WonType = "LOCAL"
     offered_rate: RateIn | None = None
     remarks: str | None = None
+
+    @model_validator(mode="after")
+    def _shipper_required(self):
+        if self.customer_id is None and not (self.shipper_text or "").strip():
+            raise ValueError("Shipper is required")
+        return self
 
 
 class InquiryPatch(BaseModel):
@@ -57,6 +64,7 @@ class InquiryPatch(BaseModel):
     consignee_text: str | None = None
     destination_airport_id: int | None = None
     product_id: int | None = None
+    airline_id: int | None = None
     chargeable_kg: KgIn | None = None
     pieces: int | None = Field(None, ge=0)
     freight_term: FreightTerm = None
@@ -84,6 +92,7 @@ class InquiryOut(ORMModel):
     consignee_text: str | None
     destination_airport: AirportRef | None
     product: NamedRef | None
+    airline: AirlineRef | None
     chargeable_kg: Money | None
     pieces: int | None
     freight_term: str | None

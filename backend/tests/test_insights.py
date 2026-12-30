@@ -321,7 +321,7 @@ def _inquiry(client, staff_h, days_ago):
     when = (today_local() - timedelta(days=days_ago)).isoformat()
     r = client.post(
         "/api/v1/inquiries",
-        json={"inquiry_date": when, "direction": "EXPORT"},
+        json={"inquiry_date": when, "direction": "EXPORT", "shipper_text": "Demo Shipper"},
         headers=staff_h,
     )
     assert r.status_code == 201, r.text

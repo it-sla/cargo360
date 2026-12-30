@@ -1,8 +1,11 @@
 from datetime import date, timedelta
 
+from sqlalchemy import select
+
+from app.models import Airline
 from tests.helpers import body, make_mawb, post
 
-INQUIRY = {"inquiry_date": "2026-01-15", "direction": "EXPORT"}
+INQUIRY = {"inquiry_date": "2026-01-15", "direction": "EXPORT", "shipper_text": "Demo Shipper"}
 
 
 def create(client, headers, **over):
@@ -232,7 +235,8 @@ def test_pipeline_board_groups_by_customer_with_days_waiting(client, ids, staff_
     add(7, shipper_text="Acme Rugs", chargeable_kg="100")
     add(8, shipper_text=" ACME rugs ", chargeable_kg="50.5")
     add(31, customer_id=ids["customer"].id)
-    add(91)  # nobody named
+    nobody = add(91)  # an old row may have no shipper
+    client.patch(f"/api/v1/inquiries/{nobody}", json={"shipper_text": None}, headers=staff_h)
     add(0, to_pipeline=False, shipper_text="Acme Rugs")  # still a new inquiry
     won = add(1, shipper_text="Acme Rugs")
     move(client, staff_h, won, "won")
@@ -267,3 +271,49 @@ def test_pipeline_board_groups_by_customer_with_days_waiting(client, ids, staff_
     url = "/api/v1/inquiries/pipeline"
     assert client.get(url, params={"age": "x"}, headers=staff_h).status_code == 422
     assert client.get(url, headers=viewer_h).status_code == 403
+
+
+def test_shipper_is_required_to_create(client, ids, staff_h):
+    for blank in (None, "", "  "):
+        assert create(client, staff_h, shipper_text=blank).status_code == 422
+    only_customer = create(client, staff_h, shipper_text=None, customer_id=ids["customer"].id)
+    assert only_customer.status_code == 201
+
+
+def test_airline_is_optional_editable_and_shown_everywhere(client, db, staff_h):
+    airline = db.scalar(select(Airline).where(Airline.is_active))
+    out = create(client, staff_h, airline_id=airline.id).json()
+    assert out["airline"]["iata_code"] == airline.iata_code
+    url = f"/api/v1/inquiries/{out['id']}"
+    assert client.get(url, headers=staff_h).json()["airline"]["id"] == airline.id
+    listed = client.get("/api/v1/inquiries", headers=staff_h).json()["items"]
+    assert listed[0]["airline"]["id"] == airline.id
+    client.post(f"{url}/pipeline", headers=staff_h)
+    board = client.get("/api/v1/inquiries/pipeline", headers=staff_h).json()
+    assert board["groups"][0]["inquiries"][0]["airline"]["id"] == airline.id
+    cleared = client.patch(url, json={"airline_id": None}, headers=staff_h)
+    assert cleared.status_code == 200 and cleared.json()["airline"] is None
+    bad = client.patch(url, json={"airline_id": 999999}, headers=staff_h)
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "REFERENCE_INACTIVE"
+
+
+def test_selling_preview_from_sizes_or_plain_kg(client, staff_h, viewer_h):
+    url = "/api/v1/calc/selling"
+    line = {
+        "pieces": 2,
+        "length_cm": "60",
+        "breadth_cm": "50",
+        "height_cm": "40",
+        "actual_kg": "30",
+    }
+    sizes = client.post(url, json={"dimensions": [line], "selling_rate": "7.85"}, headers=staff_h)
+    assert sizes.json() == {
+        "actual_kg": "30.00",
+        "volumetric_kg": "40.00",
+        "chargeable_kg": "40.00",
+        "selling_total": "314.00",
+    }
+    plain = client.post(url, json={"chargeable_kg": "300"}, headers=staff_h).json()
+    assert plain["chargeable_kg"] == "300.00" and plain["selling_total"] is None
+    assert client.post(url, json={"selling_rate": "7.85"}, headers=staff_h).status_code == 422
+    assert client.post(url, json={"chargeable_kg": "1"}, headers=viewer_h).status_code == 403

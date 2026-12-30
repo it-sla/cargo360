@@ -1,4 +1,4 @@
-import { forwardRef } from 'react'
+import { forwardRef, type ReactNode } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import type { HawbFormValues } from '../../lib/hawbSchema'
@@ -22,13 +22,16 @@ interface Props {
   bookingDateLocked?: boolean
   /** Postal code given on the linked inquiry (Q71). */
   inquiryPostal?: string | null
+  /** The inquiry form (Q72): this same panel without the HAWB number and delivery date, where
+   * only the date and shipper are required and a plain weight may stand in for box sizes. */
+  inquiry?: { extraFields: ReactNode; hasSizes: boolean }
 }
 
 /** Panel 2 — Shipment. Field order matches 05-frontend.md §3 exactly. The "Linked inquiry"
  * field from that spec has no manual picker here: the only documented way to link an inquiry
  * is "Mark won" on /inquiries, which pre-fills this form via ?inquiry=<id> (S3-02). */
 export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPanel(
-  { duplicateHawbNo, active, hawbNoReadOnly, weights = null, onAddAnother, addAnotherDisabled, bookingDateLocked, inquiryPostal },
+  { duplicateHawbNo, active, hawbNoReadOnly, weights = null, onAddAnother, addAnotherDisabled, bookingDateLocked, inquiryPostal, inquiry },
   ref,
 ) {
   const {
@@ -38,6 +41,7 @@ export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPan
   } = useFormContext<HawbFormValues>()
   const manual = watch('manual')
   const freightTerm = watch('freight_term')
+  const required = !inquiry
 
   return (
     <section
@@ -49,6 +53,7 @@ export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPan
     >
       <h2 className="mb-3 text-sm font-semibold tracking-wide text-text-muted uppercase">Shipment</h2>
       <div className="grid grid-cols-2 gap-4">
+        {!inquiry && (
         <Field label="HAWB no." required error={errors.hawb_no?.message} htmlFor="hawb_no">
           <input
             id="hawb_no"
@@ -65,8 +70,9 @@ export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPan
             </p>
           )}
         </Field>
+        )}
 
-        <Field label="Booking date" required error={errors.booking_date?.message} htmlFor="booking_date">
+        <Field label={inquiry ? 'Inquiry date' : 'Booking date'} required error={errors.booking_date?.message} htmlFor="booking_date">
           <input
             id="booking_date"
             type="date"
@@ -103,7 +109,7 @@ export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPan
         </Field>
 
         {freightTerm === 'PP' && (
-          <Field label="Incoterm" required={!manual} error={errors.incoterm?.message} htmlFor="incoterm">
+          <Field label="Incoterm" required={required && !manual} error={errors.incoterm?.message} htmlFor="incoterm">
             <select
               id="incoterm"
               className="w-full rounded-md border border-border px-3 py-2 text-sm"
@@ -116,7 +122,7 @@ export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPan
           </Field>
         )}
 
-        <Field label="Service" required error={errors.service?.message} htmlFor="service">
+        <Field label="Service" required={required} error={errors.service?.message} htmlFor="service">
           <select
             id="service"
             className="w-full rounded-md border border-border px-3 py-2 text-sm"
@@ -142,24 +148,27 @@ export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPan
         </Field>
 
         <ComboboxField name="shipper_id" resource="parties" label="Shipper (customer)" required />
-        <ComboboxField name="consignee_id" resource="parties" label="Consignee" required />
-        <ConsigneePostal inquiryPostal={inquiryPostal} />
+        <ComboboxField name="consignee_id" resource="parties" label="Consignee" required={required} />
+        <ConsigneePostal inquiryPostal={inquiryPostal} required={required} />
         <ComboboxField
           name="destination_airport_id"
           resource="airports"
           label="Destination airport"
-          required
+          required={required}
         />
+        {inquiry?.extraFields}
         <ComboboxField name="product_id" resource="products" label="Product" />
         <ComboboxField name="ae_id" resource="account-executives" label="AE" />
 
-        {manual ? (
+        {(manual || inquiry) && (
           <>
-            <Field label="Chargeable kg" required error={errors.chargeable_kg?.message} htmlFor="chargeable_kg">
+            <Field label="Chargeable kg" required={required} error={errors.chargeable_kg?.message} htmlFor="chargeable_kg">
               <input
                 id="chargeable_kg"
                 inputMode="decimal"
-                className="w-full rounded-md border border-border px-3 py-2 text-sm"
+                disabled={inquiry?.hasSizes}
+                title={inquiry?.hasSizes ? 'Worked out from the box sizes' : undefined}
+                className="w-full disabled:opacity-50 rounded-md border border-border px-3 py-2 text-sm"
                 {...register('chargeable_kg')}
               />
             </Field>
@@ -167,13 +176,16 @@ export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPan
               <input
                 id="pieces"
                 inputMode="numeric"
-                className="w-full rounded-md border border-border px-3 py-2 text-sm"
+                disabled={inquiry?.hasSizes}
+                title={inquiry?.hasSizes ? 'Worked out from the box sizes' : undefined}
+                className="w-full disabled:opacity-50 rounded-md border border-border px-3 py-2 text-sm"
                 {...register('pieces')}
               />
             </Field>
           </>
-        ) : (
-          <Field label="Selling rate/kg" required error={errors.selling_rate?.message} htmlFor="selling_rate">
+        )}
+        {!manual && (
+          <Field label="Selling rate/kg" required={required} error={errors.selling_rate?.message} htmlFor="selling_rate">
             <input
               id="selling_rate"
               inputMode="decimal"
@@ -185,7 +197,7 @@ export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPan
 
         {!manual && (
           <div className="col-span-2">
-            <DimensionsEditor weights={weights} />
+            <DimensionsEditor weights={weights} required={required} />
           </div>
         )}
 
@@ -200,6 +212,7 @@ export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPan
           </Field>
         </div>
 
+        {!inquiry && (
         <div className="col-span-2">
           <Field label="Delivery date" error={errors.delivered_on?.message} htmlFor="delivered_on">
             <input
@@ -214,6 +227,7 @@ export const ShipmentPanel = forwardRef<HTMLElement, Props>(function ShipmentPan
             </p>
           </Field>
         </div>
+        )}
 
         {onAddAnother && (
           <div className="col-span-2">

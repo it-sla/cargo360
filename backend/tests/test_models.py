@@ -35,8 +35,8 @@ DOC_COLUMNS = {
     "hawb_dimensions": "id hawb_no line_no pieces length_cm breadth_cm height_cm actual_kg",
     "inquiries": (
         "id inquiry_date direction ae_id customer_id shipper_text consignee_text "
-        "destination_airport_id product_id chargeable_kg pieces freight_term service incoterm "
-        "consignee_postal dimensions won_type offered_rate "
+        "destination_airport_id product_id airline_id chargeable_kg pieces freight_term service "
+        "incoterm consignee_postal dimensions won_type offered_rate "
         "status lost_reason remarks created_at updated_at created_by_user_id "
         "updated_by_user_id"
     ),

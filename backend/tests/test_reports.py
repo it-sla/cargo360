@@ -189,7 +189,12 @@ def test_by_month_with_target_computes_achievement_pct(
 
 def test_pipeline_report_and_win_rate(client, ids, staff_h, viewer_h):
     def make(**over):
-        payload = {"inquiry_date": "2026-01-01", "direction": "EXPORT", **over}
+        payload = {
+            "inquiry_date": "2026-01-01",
+            "direction": "EXPORT",
+            "shipper_text": "Demo Shipper",
+            **over,
+        }
         r = client.post("/api/v1/inquiries", json=payload, headers=staff_h)
         assert r.status_code == 201, r.text
         return r.json()["id"]
@@ -261,6 +266,7 @@ def test_lost_reasons_inquiry_trend_and_quote_vs_actual(client, ids, staff_h, vi
             "inquiry_date": "2026-01-10",
             "direction": "EXPORT",
             "destination_airport_id": ids["jfk"].id,
+            "shipper_text": "Demo Shipper",
             **over,
         }
         r = client.post("/api/v1/inquiries", json=payload, headers=staff_h)

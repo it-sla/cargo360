@@ -374,6 +374,20 @@ export interface PreviewIn {
   total_cost?: string | null
 }
 
+/** `POST /calc/selling`: weight and selling total before a MAWB or HAWB exists (Q72). */
+export interface SellingIn {
+  dimensions?: DimensionIn[]
+  chargeable_kg?: string
+  selling_rate?: string
+}
+
+export interface SellingOut {
+  actual_kg: string | null
+  volumetric_kg: string | null
+  chargeable_kg: string
+  selling_total: string | null
+}
+
 export interface PreviewHawb {
   /** Weight and af from the dimension lines and selling rate (Q62), and pu/tc/c16/c79/c90 from
    * `service` + `chargeable_kg` (02-business-rules.md §5.1) — displayed, not computed
@@ -443,6 +457,8 @@ export interface InquiryOut {
   consignee_text: string | null
   destination_airport: AirportRef | null
   product: NamedRef | null
+  /** The airline being quoted (Q72), not necessarily the MAWB's. */
+  airline: AirlineRef | null
   chargeable_kg: string | null
   pieces: number | null
   freight_term: FreightTerm | null
@@ -494,6 +510,7 @@ export interface InquiryIn {
   consignee_text?: string | null
   destination_airport_id?: number | null
   product_id?: number | null
+  airline_id?: number | null
   chargeable_kg?: string | null
   pieces?: number | null
   freight_term?: FreightTerm | null

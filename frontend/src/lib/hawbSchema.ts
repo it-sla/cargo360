@@ -41,7 +41,7 @@ export const emptyDimensionLine: DimensionLineValues = {
   actual_kg: '',
 }
 
-const positive = (v: string, max = 8) =>
+export const positive = (v: string, max = 8) =>
   new RegExp(`^\\d{1,${max}}(\\.\\d{1,2})?$`).test(v) && Number(v) > 0
 
 /** A line is complete when every box is a valid positive number (pieces: whole, at least 1). */

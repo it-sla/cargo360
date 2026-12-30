@@ -42,10 +42,10 @@ export function Combobox({
           type="button"
           className="flex h-9 w-full cursor-pointer items-center justify-between rounded-[var(--radius-control)] border border-border px-3 text-left text-sm transition-colors hover:border-slate-400"
         >
-          <span className={cn(!selectedLabel && 'text-text-muted')}>
+          <span title={selectedLabel ?? undefined} className={cn('min-w-0 truncate', !selectedLabel && 'text-text-muted')}>
             {selectedLabel ?? placeholder}
           </span>
-          <ChevronDown size={16} className="text-text-muted" />
+          <ChevronDown size={16} className="shrink-0 text-text-muted" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>

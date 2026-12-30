@@ -105,16 +105,16 @@ export function PipelineBoard({ filters, canEdit, onOpen, onWon, onLost }: {
                   <col style={{ width: '11%' }} />
                   <col style={{ width: '10%' }} />
                   <col />
-                  <col style={{ width: '7%' }} />
+                  <col style={{ width: '9%' }} />
                   <col style={{ width: '11%' }} />
                   <col style={{ width: '8%' }} />
                   <col style={{ width: '5%' }} />
-                  <col style={{ width: '18%' }} />
+                  <col style={{ width: '16%' }} />
                   {canEdit && <col style={{ width: '15%' }} />}
                 </colgroup>
                 <thead>
                   <tr className="bg-surface-muted text-left text-text-muted">
-                    {['Inquiry date', 'Waiting', 'Consignee', 'Dest.', 'Kg / Svc', 'Rate/kg', 'AE', 'Remarks'].map((h) => (
+                    {['Inquiry date', 'Waiting', 'Consignee', 'Dest. / Airline', 'Kg / Svc', 'Rate/kg', 'AE', 'Remarks'].map((h) => (
                       <th key={h} scope="col" className="px-2 py-1.5 font-medium">{h}</th>
                     ))}
                     {canEdit && <th className="px-2 py-1.5" />}
@@ -130,7 +130,10 @@ export function PipelineBoard({ filters, canEdit, onOpen, onWon, onLost }: {
                       <td className="px-2 py-1.5">{formatDateDisplay(q.inquiry_date)}</td>
                       <td className="px-2 py-1.5"><Badge variant={variantOf(q.days_open ?? 0)}>{daysText(q.days_open ?? 0)}</Badge></td>
                       <td className="truncate px-2 py-1.5" title={q.consignee_text ?? undefined}>{q.consignee_text ?? '—'}</td>
-                      <td className="px-2 py-1.5">{q.destination_airport?.code ?? '—'}</td>
+                      <td className="px-2 py-1.5">
+                        {q.destination_airport?.code ?? '—'}
+                        {q.airline && <span className="block text-text-muted" title={q.airline.name}>{q.airline.iata_code}</span>}
+                      </td>
                       <td className="px-2 py-1.5 tabular-nums">{q.chargeable_kg ? formatKg(q.chargeable_kg) : '—'} <span className="text-text-muted">{q.service}</span></td>
                       <td className="px-2 py-1.5 tabular-nums">{q.offered_rate ? formatMoney(q.offered_rate) : '—'}</td>
                       <td className="px-2 py-1.5">{q.ae?.initials ?? '—'}</td>

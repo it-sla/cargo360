@@ -7,7 +7,17 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.db import transaction
 from app.errors import AppError
-from app.models import AccountExecutive, Airport, Customer, Hawb, Inquiry, Party, Product, User
+from app.models import (
+    AccountExecutive,
+    Airline,
+    Airport,
+    Customer,
+    Hawb,
+    Inquiry,
+    Party,
+    Product,
+    User,
+)
 from app.schemas.common import PageParams, paginate
 from app.schemas.inquiry import (
     InquiryCounts,
@@ -24,6 +34,7 @@ LOAD_OPTIONS = (
     joinedload(Inquiry.customer),
     joinedload(Inquiry.destination_airport),
     joinedload(Inquiry.product),
+    joinedload(Inquiry.airline),
 )
 
 REFERENCES = {
@@ -31,6 +42,7 @@ REFERENCES = {
     "customer_id": Customer,
     "destination_airport_id": Airport,
     "product_id": Product,
+    "airline_id": Airline,
 }
 
 
@@ -63,6 +75,7 @@ def _out(inquiry: Inquiry, hawb_no: str | None) -> InquiryOut:
         consignee_text=inquiry.consignee_text,
         destination_airport=inquiry.destination_airport,
         product=inquiry.product,
+        airline=inquiry.airline,
         chargeable_kg=inquiry.chargeable_kg,
         pieces=inquiry.pieces,
         freight_term=inquiry.freight_term,

@@ -3,8 +3,17 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import require_staff
-from app.schemas.calc import PreviewHawb, PreviewIn, PreviewOut, UsQuoteIn, UsQuoteOut
+from app.schemas.calc import (
+    PreviewHawb,
+    PreviewIn,
+    PreviewOut,
+    SellingIn,
+    SellingOut,
+    UsQuoteIn,
+    UsQuoteOut,
+)
 from app.services import hawb_service, quote_service
+from app.services.calc import DimensionLine, chargeable_weight, selling_total
 
 router = APIRouter(prefix="/calc", tags=["calc"], dependencies=[Depends(require_staff)])
 
@@ -38,6 +47,22 @@ def preview(body: PreviewIn, db: Session = Depends(get_db)) -> PreviewOut:
         ),
         console=console,
         warnings=warnings,
+    )
+
+
+@router.post("/selling")
+def selling(body: SellingIn) -> SellingOut:
+    weights = (
+        chargeable_weight([DimensionLine(**line.model_dump()) for line in body.dimensions])
+        if body.dimensions
+        else None
+    )
+    kg = weights.chargeable_kg if weights else body.chargeable_kg
+    return SellingOut(
+        actual_kg=weights and weights.actual_kg,
+        volumetric_kg=weights and weights.volumetric_kg,
+        chargeable_kg=kg,
+        selling_total=selling_total(body.selling_rate, kg) if body.selling_rate else None,
     )
 
 

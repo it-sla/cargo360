@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDebouncedValue } from '../lib/useDebouncedValue'
 import { api } from './client'
-import type { InquiryCounts, InquiryDetail, InquiryIn, InquiryOut, InquiryPatch, LostIn, Page, PipelineBoardOut } from './types'
+import type { InquiryCounts, InquiryDetail, InquiryIn, InquiryOut, InquiryPatch, LostIn, Page, PipelineBoardOut, SellingIn, SellingOut } from './types'
 
 export interface InquiryListParams {
   status?: string
@@ -47,6 +48,18 @@ export function useInquiry(id: number | null) {
     queryFn: () => api.get<InquiryDetail>(`/inquiries/${id}`),
     enabled: id !== null,
   })
+}
+
+/** Live weight and selling total for the inquiry form; null while there is nothing to work out. */
+export function useSelling(input: SellingIn | null) {
+  const debounced = useDebouncedValue(input, 300)
+  const query = useQuery({
+    queryKey: ['selling', debounced],
+    queryFn: () => api.post<SellingOut>('/calc/selling', debounced),
+    enabled: debounced !== null,
+    placeholderData: (previous) => (debounced === null ? undefined : previous),
+  })
+  return { ...query, data: input === null || debounced === null ? undefined : query.data }
 }
 
 export function useCreateInquiry() {

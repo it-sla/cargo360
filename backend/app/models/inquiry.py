@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.account_executive import AccountExecutive
+from app.models.airline import Airline
 from app.models.airport import Airport
 from app.models.base import (
     DIRECTIONS,
@@ -44,6 +45,8 @@ class Inquiry(Base):
     consignee_text: Mapped[str | None] = mapped_column(String(300))
     destination_airport_id: Mapped[int | None] = mapped_column(ForeignKey("airports.id"))
     product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id"))
+    # the airline being quoted (Q72); the MAWB's own airline still comes from its prefix
+    airline_id: Mapped[int | None] = mapped_column(ForeignKey("airlines.id"))
     chargeable_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     pieces: Mapped[int | None]
     freight_term: Mapped[str | None] = mapped_column(String(3))
@@ -68,3 +71,4 @@ class Inquiry(Base):
     customer: Mapped[Customer | None] = relationship()
     destination_airport: Mapped[Airport | None] = relationship()
     product: Mapped[Product | None] = relationship()
+    airline: Mapped[Airline | None] = relationship()
