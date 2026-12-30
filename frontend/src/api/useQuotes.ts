@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDebouncedValue } from '../lib/useDebouncedValue'
 import { api } from './client'
 import type { Page } from './types'
 
@@ -31,6 +32,31 @@ export interface SavedQuote {
   per_kg: string
   created_at: string
   created_by: string
+}
+
+export interface UsQuote {
+  lines: SavedQuote['lines']
+  totals: { amount: string; margin: string; total: string; per_kg: string }
+  chargeable_kg: string
+  actual_kg: string | null
+  volumetric_kg: string | null
+}
+
+/** Live quote for what is in the calculator boxes; null while they are not ready. `stale` means
+ * `data` is not yet the answer for the current boxes. */
+export function useUsQuote(body: object | null) {
+  const debounced = useDebouncedValue(body, 300)
+  const query = useQuery({
+    queryKey: ['us-quote', debounced],
+    queryFn: () => api.post<UsQuote>('/calc/us', debounced),
+    enabled: debounced !== null,
+    placeholderData: (previous) => previous,
+  })
+  return {
+    query,
+    data: body && !query.error ? query.data : undefined,
+    stale: query.isFetching || JSON.stringify(body) !== JSON.stringify(debounced),
+  }
 }
 
 export function useQuoteList(params: { inquiry_id?: number; q?: string; page?: number }) {

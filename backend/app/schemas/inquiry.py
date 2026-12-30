@@ -1,8 +1,9 @@
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.schemas.calc import UsRatesIn
 from app.schemas.common import KgIn, Money, ORMModel
 from app.schemas.hawb import (
     AeRef,
@@ -18,6 +19,15 @@ from app.schemas.masters import PostalCode
 from app.schemas.mawb import AirlineRef, AirportRef, NamedRef
 
 LostReason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class InquiryQuoteIn(UsRatesIn):
+    """The calculator boxes on the inquiry form (Q73). The term and weight are the inquiry's own
+    `service` and `dimensions` / `chargeable_kg`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    country: Literal["US"] = "US"
 
 
 class InquiryIn(BaseModel):
@@ -41,7 +51,8 @@ class InquiryIn(BaseModel):
     # when given, chargeable_kg and pieces are computed from the lines, as on a HAWB
     dimensions: list[DimensionIn] | None = Field(None, min_length=1)
     won_type: WonType = "LOCAL"
-    offered_rate: RateIn | None = None
+    offered_rate: RateIn | None = None  # null with a `quote`: the quote's per kg
+    quote: InquiryQuoteIn | None = None
     remarks: str | None = None
 
     @model_validator(mode="after")
@@ -74,7 +85,8 @@ class InquiryPatch(BaseModel):
     # when given, chargeable_kg and pieces are computed from the lines, as on a HAWB
     dimensions: list[DimensionIn] | None = Field(None, min_length=1)
     won_type: WonType = None
-    offered_rate: RateIn | None = None
+    offered_rate: RateIn | None = None  # null with a `quote`: the quote's per kg
+    quote: InquiryQuoteIn | None = None
     remarks: str | None = None
 
 
@@ -116,6 +128,7 @@ class InquiryDetail(InquiryOut):
 
     shipper_party: NamedRef | None = None
     consignee_party: NamedRef | None = None
+    quote_inputs: dict | None = None  # the latest saved quote's boxes, to change them again
 
 
 class InquiryCounts(BaseModel):

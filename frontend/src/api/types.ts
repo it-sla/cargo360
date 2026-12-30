@@ -499,10 +499,22 @@ export interface PipelineBoardOut {
 export interface InquiryDetail extends InquiryOut {
   shipper_party: NamedRef | null
   consignee_party: NamedRef | null
+  /** The latest saved quote's calculator boxes. */
+  quote_inputs: InquiryQuoteIn | null
+}
+
+/** Calculator boxes on the inquiry form (Q73); term and weight are the inquiry's own. */
+export interface InquiryQuoteIn {
+  country?: string
+  zone: string
+  af_per_kg: string
+  margin_per_kg: string
+  surcharges: string[]
 }
 
 export interface InquiryIn {
   inquiry_date: string
+  quote?: InquiryQuoteIn
   direction: Direction
   ae_id?: number | null
   customer_id?: number | null

@@ -92,14 +92,19 @@ class PreviewOut(BaseModel):
     warnings: list[Warning_]
 
 
-class UsQuoteIn(BaseModel):
-    term: Literal["DTD", "DTA", "ATD"]
+class UsRatesIn(BaseModel):
+    """What is typed or ticked in the calculator, besides the service term and the weight."""
+
     zone: Literal["NORMAL", "B1", "B2", "B3"] = "NORMAL"
-    chargeable_kg: KgIn | None = None  # typed, unless there are dimension lines
-    dimensions: list[DimensionIn] = []
     af_per_kg: RateIn = Decimal("0")  # typed by hand
     margin_per_kg: RateIn = Decimal("0")
     surcharges: set[Literal["residential", "lift_gate", "forwarding"]] = set()
+
+
+class UsQuoteIn(UsRatesIn):
+    term: Literal["DTD", "DTA", "ATD"]
+    chargeable_kg: KgIn | None = None  # typed, unless there are dimension lines
+    dimensions: list[DimensionIn] = []
 
     @model_validator(mode="after")
     def _weight_source(self):

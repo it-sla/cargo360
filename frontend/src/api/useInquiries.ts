@@ -16,6 +16,7 @@ export interface InquiryListParams {
 
 function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ['inquiries'] })
+  queryClient.invalidateQueries({ queryKey: ['quotes'] }) // the inquiry form saves quotes too
 }
 
 export function useInquiryList(params: InquiryListParams) {

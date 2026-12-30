@@ -18,6 +18,7 @@ from app.models import (
     Product,
     User,
 )
+from app.schemas.calc import UsQuoteIn
 from app.schemas.common import PageParams, paginate
 from app.schemas.inquiry import (
     InquiryCounts,
@@ -27,6 +28,7 @@ from app.schemas.inquiry import (
     PipelineBoard,
     PipelineCustomer,
 )
+from app.services import quote_service
 from app.services.calc import DimensionLine, chargeable_weight
 
 LOAD_OPTIONS = (
@@ -103,10 +105,12 @@ def to_detail(db: Session, inquiry: Inquiry) -> InquiryDetail:
             select(Party).where(func.lower(Party.name) == name.strip().lower(), Party.is_active)
         )
 
+    quote = quote_service.latest_quote(db, inquiry.id)
     return InquiryDetail(
         **to_out(db, inquiry).model_dump(),
         shipper_party=party(inquiry.shipper_text),
         consignee_party=party(inquiry.consignee_text),
+        quote_inputs=quote.inputs if quote else None,
     )
 
 
@@ -147,20 +151,46 @@ def _apply_values(inquiry: Inquiry, values: dict) -> None:
         inquiry.incoterm = None  # PP only, as on a HAWB (Q62)
 
 
+def _save_quote(db: Session, inquiry: Inquiry, rates: dict, values: dict, user: User) -> None:
+    """The calculator boxes of the inquiry form (Q73), with the inquiry's own term and weight."""
+    if inquiry.service not in ("DTD", "DTA", "ATD"):
+        raise AppError(
+            422, "VALIDATION_ERROR", "The calculator needs service DTD, DTA or ATD", "service"
+        )
+    if inquiry.chargeable_kg is None:
+        raise AppError(422, "VALIDATION_ERROR", "The calculator needs a weight", "chargeable_kg")
+    quote = UsQuoteIn(
+        **{k: v for k, v in rates.items() if k != "country"},
+        term=inquiry.service,
+        dimensions=inquiry.dimensions or [],
+        chargeable_kg=None if inquiry.dimensions else inquiry.chargeable_kg,
+    )
+    row = quote_service.add_quote(db, inquiry, quote, rates["country"], user)
+    if values.get("offered_rate") is None:  # else staff typed their own rate
+        inquiry.offered_rate = row.per_kg
+
+
 def create_inquiry(db: Session, data: dict, user: User) -> Inquiry:
+    rates = data.pop("quote", None)
     _check_fields(db, data)
     inquiry = Inquiry(status="INQUIRY", created_by_user_id=user.id, updated_by_user_id=user.id)
     _apply_values(inquiry, data)
     with transaction(db):
         db.add(inquiry)
         db.flush()
+        if rates:
+            _save_quote(db, inquiry, rates, data, user)
+            db.flush()
     return get_or_404(db, inquiry.id)
 
 
 def update_inquiry(db: Session, inquiry: Inquiry, changes: dict, user: User) -> Inquiry:
+    rates = changes.pop("quote", None)
     _check_fields(db, changes)
     with transaction(db):
         _apply_values(inquiry, changes)
+        if rates:
+            _save_quote(db, inquiry, rates, changes, user)
         inquiry.updated_by_user_id = user.id
         db.flush()
     return get_or_404(db, inquiry.id)

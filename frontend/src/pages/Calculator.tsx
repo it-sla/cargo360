@@ -1,81 +1,26 @@
 import { Autocomplete } from '@base-ui/react/autocomplete'
 import { useMasterList } from '../api/useMasters'
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { api, ApiError } from '../api/client'
+import { ApiError } from '../api/client'
 import { useInquiryList } from '../api/useInquiries'
-import { useSaveQuote, type SavedQuote } from '../api/useQuotes'
+import { useSaveQuote, useUsQuote, type SavedQuote } from '../api/useQuotes'
+import { badDecimal, calcInput, CountrySelect, MoneyBox, Segmented, SurchargeTicks, ZONES } from '../components/quotes/RateBoxes'
 import { SavedQuotes } from '../components/quotes/SavedQuotes'
 import { Button } from '../components/ui/Button'
 import { DimensionsEditor } from '../components/entry/DimensionsEditor'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { Field } from '../components/ui/Field'
 import { formatMoney } from '../lib/format'
-import { emptyDimensionLine, lineIsComplete, type HawbFormValues } from '../lib/hawbSchema'
+import { emptyDimensionLine, lineIsComplete, positive, type HawbFormValues } from '../lib/hawbSchema'
 import { useDebouncedValue } from '../lib/useDebouncedValue'
 
-interface Quote {
-  lines: { code: string; label: string; amount: string; per_kg: string }[]
-  totals: { amount: string; margin: string; total: string; per_kg: string }
-  chargeable_kg: string
-  actual_kg: string | null
-  volumetric_kg: string | null
-}
-
-const DECIMAL = /^\d{1,6}(\.\d{0,2})?$/
-const input =
-  'h-10 w-full rounded-md border border-border px-3 text-sm tabular-nums disabled:cursor-not-allowed disabled:opacity-60'
 const TERMS = [
   ['DTD', 'Door to door'],
   ['DTA', 'Door to airport'],
   ['ATD', 'Airport to door'],
 ]
-const ZONES = [
-  ['NORMAL', 'Normal'],
-  ['B1', 'B1'],
-  ['B2', 'B2'],
-  ['B3', 'B3'],
-]
-const SURCHARGES = [
-  ['residential', 'Residential', '$160'],
-  ['lift_gate', 'Lift gate', '$150'],
-  ['forwarding', 'Forwarding', '$0.10/kg'],
-]
-
-/** A radio group drawn as one row of buttons: every choice is visible, one click to change. */
-function Segmented(props: {
-  legend: string
-  name: string
-  options: string[][]
-  value: string
-  onChange: (v: string) => void
-  disabled?: boolean
-}) {
-  return (
-    <fieldset disabled={props.disabled} className="disabled:opacity-50">
-      <legend className="mb-1 text-sm font-medium text-text">{props.legend}</legend>
-      <div className="flex rounded-md border border-border p-0.5">
-        {props.options.map(([code, label]) => (
-          <label key={code} className="flex-1">
-            <input
-              type="radio"
-              name={props.name}
-              value={code}
-              checked={props.value === code}
-              onChange={() => props.onChange(code)}
-              className="peer sr-only"
-            />
-            <span className="flex h-9 cursor-pointer items-center justify-center rounded px-2 text-sm text-text-muted transition-colors duration-150 hover:text-text peer-checked:bg-primary peer-checked:font-medium peer-checked:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
-              {label}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
 
 function CustomerSearch({ value, onChange }: { value: string; onChange: (name: string) => void }) {
   const q = useDebouncedValue(value.trim(), 200)
@@ -88,7 +33,7 @@ function CustomerSearch({ value, onChange }: { value: string; onChange: (name: s
       <Autocomplete.Root value={value} onValueChange={onChange} items={names} mode="none">
         <Autocomplete.Input
           id="calc_customer"
-          className={input}
+          className={calcInput}
           maxLength={300}
           placeholder="Search customers or type a new name"
         />
@@ -139,10 +84,9 @@ export function Calculator() {
   const fromDims = dims.some((l) => l.length_cm || l.breadth_cm || l.height_cm || l.actual_kg)
   const toDoor = term !== 'DTA'
 
-  const bad = (v: string) => (v !== '' && !DECIMAL.test(v) ? 'Numbers only, 2 decimals at most' : undefined)
-  const inputError = bad(af) || bad(margin) || (fromDims ? undefined : bad(kg))
+  const inputError = badDecimal(af) || badDecimal(margin) || (fromDims ? undefined : badDecimal(kg))
   const valid =
-    !inputError && (fromDims ? dims.every(lineIsComplete) : DECIMAL.test(kg) && Number(kg) > 0)
+    !inputError && (fromDims ? dims.every(lineIsComplete) : positive(kg, 6))
   const body = valid
     ? {
         term,
@@ -155,15 +99,7 @@ export function Calculator() {
         surcharges,
       }
     : null
-  const debounced = useDebouncedValue(body, 300)
-  const quote = useQuery({
-    queryKey: ['us-quote', debounced],
-    queryFn: () => api.post<Quote>('/calc/us', debounced),
-    enabled: debounced !== null,
-    placeholderData: (previous) => previous,
-  })
-  const data = body && !quote.error ? quote.data : undefined
-  const stale = quote.isFetching || JSON.stringify(body) !== JSON.stringify(debounced)
+  const { data, stale, query: quote } = useUsQuote(body)
 
   async function saveQuote() {
     if (!body) return
@@ -200,20 +136,6 @@ export function Calculator() {
     toast.success('Copied. Amounts are recalculated at current rates.')
   }
 
-  const money = (label: string, id: string, value: string, set: (v: string) => void) => (
-    <Field label={label} htmlFor={id} error={bad(value)}>
-      <input
-        id={id}
-        inputMode="decimal"
-        placeholder="0.00"
-        autoComplete="off"
-        className={input}
-        value={value}
-        onChange={(e) => set(e.target.value)}
-      />
-    </Field>
-  )
-
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6">
       <h1 className="text-xl font-semibold text-text">Calculator</h1>
@@ -226,17 +148,7 @@ export function Calculator() {
               <CardTitle>Service</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Field label="Destination country" htmlFor="calc_country">
-                <select
-                  id="calc_country"
-                  className={input}
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                >
-                  <option value="US">USA</option>
-                </select>
-              </Field>
-
+              <CountrySelect value={country} onChange={setCountry} />
               <Segmented legend="Service term" name="us_term" options={TERMS.map(([c]) => [c, c])} value={term} onChange={setTerm} />
               {toDoor && <Segmented legend="Delivery area" name="us_zone" options={ZONES} value={zone} onChange={setZone} />}
               <p className="self-center text-sm text-text-muted">
@@ -252,20 +164,20 @@ export function Calculator() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Chargeable kg" htmlFor="us_kg" error={fromDims ? undefined : bad(kg)}>
+                <Field label="Chargeable kg" htmlFor="us_kg" error={fromDims ? undefined : badDecimal(kg)}>
                   <input
                     id="us_kg"
                     inputMode="decimal"
                     autoComplete="off"
-                    className={input}
+                    className={calcInput}
                     value={fromDims ? (data?.chargeable_kg ?? '') : kg}
                     disabled={fromDims}
                     placeholder={fromDims ? 'From dimensions' : undefined}
                     onChange={(e) => setKg(e.target.value)}
                   />
                 </Field>
-                {money('AF per kg (USD)', 'us_af', af, setAf)}
-                {money('Margin per kg (USD)', 'us_margin', margin, setMargin)}
+                <MoneyBox label="AF per kg (USD)" id="us_af" value={af} onChange={setAf} />
+                <MoneyBox label="Margin per kg (USD)" id="us_margin" value={margin} onChange={setMargin} />
               </div>
               <details open={fromDims || undefined} className="border-t border-border pt-3">
                 <summary className="cursor-pointer text-sm font-medium text-text">
@@ -288,28 +200,7 @@ export function Calculator() {
               <CardTitle>Optional surcharges</CardTitle>
             </CardHeader>
             <CardContent>
-              <fieldset disabled={!toDoor} className="grid gap-2 disabled:opacity-50 sm:grid-cols-3">
-                <legend className="sr-only">Surcharges</legend>
-                {SURCHARGES.map(([code, label, price]) => (
-                  <label
-                    key={code}
-                    className="flex cursor-pointer items-start gap-2 rounded-md border border-border p-3 text-sm text-text transition-colors duration-150 has-checked:border-accent"
-                  >
-                    <input
-                      type="checkbox"
-                      className="mt-0.5 size-4 accent-accent"
-                      checked={toDoor && surcharges.includes(code)}
-                      onChange={(e) =>
-                        setSurcharges(e.target.checked ? [...surcharges, code] : surcharges.filter((c) => c !== code))
-                      }
-                    />
-                    <span>
-                      {label}
-                      <span className="block text-xs text-text-muted">{price}</span>
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
+              <SurchargeTicks value={surcharges} onChange={setSurcharges} />
             </CardContent>
           </Card>}
         </div>
@@ -392,7 +283,7 @@ export function Calculator() {
                   <Field label="Save to inquiry" htmlFor="calc_target">
                     <select
                       id="calc_target"
-                      className={input}
+                      className={calcInput}
                       value={target}
                       onChange={(e) => setTarget(e.target.value)}
                     >
@@ -406,7 +297,7 @@ export function Calculator() {
                     </select>
                   </Field>
                   {!target && <CustomerSearch value={customer} onChange={setCustomer} />}
-                  <p className="text-xs text-text-muted">Saving records this quote as shared and updates the inquiry’s offered rate.</p>
+                  <p className="text-xs text-text-muted">Saving records this quote as shared and puts its rate, service and weight on the inquiry, where they can be changed later.</p>
                   <Button
                     onClick={saveQuote}
                     loading={save.isPending}

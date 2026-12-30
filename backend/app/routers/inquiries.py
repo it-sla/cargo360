@@ -88,9 +88,10 @@ def patch_inquiry(
     db: Session = Depends(get_db),
 ) -> InquiryOut:
     inquiry = svc.get_or_404(db, inquiry_id)
-    return svc.to_out(
-        db, svc.update_inquiry(db, inquiry, body.model_dump(exclude_unset=True), user)
-    )
+    changes = body.model_dump(exclude_unset=True)
+    if body.quote:
+        changes["quote"] = body.quote.model_dump()  # with its defaults
+    return svc.to_out(db, svc.update_inquiry(db, inquiry, changes, user))
 
 
 @router.post("/{inquiry_id}/pipeline")

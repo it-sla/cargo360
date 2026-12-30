@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { FormProvider, useForm, type Resolver } from 'react-hook-form'
 import { toast } from 'sonner'
 import { ApiError } from '../../api/client'
-import type { InquiryDetail, InquiryIn } from '../../api/types'
+import type { InquiryDetail, InquiryIn, InquiryQuoteIn } from '../../api/types'
 import { useCreateInquiry, useInquiry, usePatchInquiry, useSelling } from '../../api/useInquiries'
+import { useUsQuote } from '../../api/useQuotes'
 import { formatKg, formatMoney } from '../../lib/format'
 import {
   emptyDimensionLine,
@@ -18,6 +19,7 @@ import {
 import { EntryLabelsContext } from '../entry/EntryLabelsContext'
 import { ShipmentPanel } from '../entry/ShipmentPanel'
 import { MasterCombobox } from '../MasterCombobox'
+import { badDecimal, CountrySelect, MoneyBox, Segmented, SurchargeTicks, ZONES } from '../quotes/RateBoxes'
 import { SavedQuotes } from '../quotes/SavedQuotes'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
@@ -73,6 +75,24 @@ const resolver: Resolver<HawbFormValues> = (values) => {
   return Object.keys(errors).length > 0 ? { values: {}, errors } : { values, errors: {} }
 }
 
+const noRates: InquiryQuoteIn = { zone: 'NORMAL', af_per_kg: '', margin_per_kg: '', surcharges: [] }
+const CALC_TERMS = ['DTD', 'DTA', 'ATD']
+
+/** What POST /calc/us needs, or null while a box is missing. The calculator is used once an AF is typed. */
+function calcBody(rates: InquiryQuoteIn, service: string | null, dimensions: object[], ready: boolean, kg: string) {
+  if (!rates.af_per_kg || badDecimal(rates.af_per_kg) || badDecimal(rates.margin_per_kg)) return null
+  if (!service || !CALC_TERMS.includes(service)) return null
+  if (dimensions.length ? !ready : !positive(kg)) return null
+  return {
+    term: service,
+    zone: rates.zone,
+    ...(dimensions.length ? { dimensions } : { chargeable_kg: kg }),
+    af_per_kg: rates.af_per_kg,
+    margin_per_kg: rates.margin_per_kg || '0',
+    surcharges: rates.surcharges,
+  }
+}
+
 /** Add or edit an inquiry on a full page laid out like Entry (Q72): it uses Entry's own Shipment
  * panel, so after a win only the MAWB, HAWB number and AF are left to enter. */
 export function InquiryEditor({ id, onClose }: { id: number | null; onClose: () => void }) {
@@ -105,6 +125,13 @@ function InquiryForm({ inquiry, onClose }: { inquiry: InquiryDetail | null; onCl
   const [airline, setAirline] = useState<{ id: number; label: string } | null>(
     inquiry?.airline ? { id: inquiry.airline.id, label: inquiry.airline.name } : null,
   )
+  const [country, setCountry] = useState('US')
+  const [rates, setRates] = useState<InquiryQuoteIn>(() => {
+    const q = inquiry?.quote_inputs
+    return q
+      ? { zone: q.zone, af_per_kg: q.af_per_kg, margin_per_kg: q.margin_per_kg, surcharges: q.surcharges }
+      : noRates
+  })
   const [error, setError] = useState<string | null>(null)
   const form = useForm<HawbFormValues>({ defaultValues: initial, resolver })
   const values = form.watch()
@@ -127,6 +154,32 @@ function InquiryForm({ inquiry, onClose }: { inquiry: InquiryDetail | null; onCl
         ? { chargeable_kg: values.chargeable_kg, selling_rate: rate }
         : null,
   ).data
+  const canQuote = !inquiry || inquiry.status === 'INQUIRY' || inquiry.status === 'PIPELINE'
+  const calc = canQuote
+    ? calcBody(rates, values.service, apiLines, sizesReady, values.chargeable_kg)
+    : null
+  const { data: quote, stale: quoting, query: quoteQuery } = useUsQuote(calc)
+  // Changing a box fills in the selling rate; opening an inquiry must not touch a rate typed by hand.
+  const calcKey = JSON.stringify(calc)
+  const [initialKey] = useState(calcKey)
+  const [filledFor, setFilledFor] = useState(calcKey)
+  const quotedRate = quote && !quoting ? quote.totals.per_kg : null
+  useEffect(() => {
+    if (quotedRate === null || calcKey === filledFor) return
+    form.setValue('selling_rate', quotedRate, { shouldValidate: form.formState.isSubmitted })
+    setFilledFor(calcKey)
+    setError(null)
+  }, [quotedRate, calcKey, filledFor, form])
+  const ratesError = canQuote && !!(badDecimal(rates.af_per_kg) || badDecimal(rates.margin_per_kg))
+  const calcHint = !rates.af_per_kg
+    ? 'Type the AF per kg to work out the selling rate. Leave it empty to type your own rate above.'
+    : !values.service
+      ? 'Choose the service above to see the rate.'
+      : !CALC_TERMS.includes(values.service)
+        ? 'The calculator covers DTD, DTA and ATD only. Type the rate yourself for ATA.'
+        : calc === null && !ratesError
+          ? 'Fill in the chargeable kg or the sizes above to see the rate.'
+          : null
   const unsaved = [
     values.shipper_id === UNSAVED_NAME && 'shipper',
     values.consignee_id === UNSAVED_NAME && 'consignee',
@@ -134,6 +187,10 @@ function InquiryForm({ inquiry, onClose }: { inquiry: InquiryDetail | null; onCl
 
   const save = form.handleSubmit(async () => {
     setError(null)
+    if (ratesError) return setError('Please fix the calculator boxes marked in red.')
+    if (canQuote && rates.af_per_kg && !calc) {
+      return setError('The rate calculator needs a service (DTD, DTA or ATD) and a weight. Fill them in, or clear the AF per kg.')
+    }
     const body: InquiryIn = {
       inquiry_date: values.booking_date,
       direction: values.direction,
@@ -153,6 +210,7 @@ function InquiryForm({ inquiry, onClose }: { inquiry: InquiryDetail | null; onCl
       won_type: values.won_type,
       offered_rate: values.selling_rate || null,
       remarks: values.remarks || null,
+      quote: calc && calcKey !== initialKey ? { country, ...rates, margin_per_kg: rates.margin_per_kg || '0' } : undefined,
     }
     // a linked customer record belongs to the old shipper
     if (inquiry?.customer && values.shipper_id !== initial.shipper_id) body.customer_id = null
@@ -216,6 +274,32 @@ function InquiryForm({ inquiry, onClose }: { inquiry: InquiryDetail | null; onCl
                   ),
                 }}
               />
+              {canQuote && (
+                <section className="space-y-4 rounded-lg border border-border bg-surface p-4">
+                  <div>
+                    <h2 className="text-sm font-semibold tracking-wide text-text-muted uppercase">Rate calculator</h2>
+                    <p className="text-xs text-text-muted">Uses the service and weight above. Change any box and the selling rate updates.</p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <CountrySelect value={country} onChange={setCountry} />
+                    {values.service !== 'DTA' && (
+                      <Segmented legend="Delivery area" name="inquiry_zone" options={ZONES} value={rates.zone} onChange={(zone) => setRates({ ...rates, zone })} />
+                    )}
+                    <MoneyBox label="AF per kg (USD)" id="inquiry_af" value={rates.af_per_kg} onChange={(v) => setRates({ ...rates, af_per_kg: v })} />
+                    <MoneyBox label="Margin per kg (USD)" id="inquiry_margin" value={rates.margin_per_kg} onChange={(v) => setRates({ ...rates, margin_per_kg: v })} />
+                  </div>
+                  {values.service !== 'DTA' && (
+                    <SurchargeTicks value={rates.surcharges} onChange={(surcharges) => setRates({ ...rates, surcharges })} />
+                  )}
+                  {calcHint && <p role="status" className="text-sm text-text-muted">{calcHint}</p>}
+                  {quoteQuery.error && calc && (
+                    <p role="alert" className="text-sm text-destructive">
+                      Could not calculate: {quoteQuery.error.message}{' '}
+                      <button type="button" className="font-medium underline" onClick={() => quoteQuery.refetch()}>Try again</button>
+                    </p>
+                  )}
+                </section>
+              )}
               {inquiry && (
                 <Card className="p-4">
                   <p className="mb-1 text-sm font-medium text-text">Saved quotes</p>
@@ -239,11 +323,34 @@ function InquiryForm({ inquiry, onClose }: { inquiry: InquiryDetail | null; onCl
                     </div>
                   ))}
                 </dl>
+                {quote && (
+                  <div className={quoting ? 'opacity-60' : undefined}>
+                    {quotedRate && Number(quotedRate) !== Number(values.selling_rate) && calcKey === filledFor && (
+                      <p className="mb-2 text-text-muted">
+                        The calculator gives {formatMoney(quotedRate)}/kg.{' '}
+                        <button type="button" className="font-medium text-text underline" onClick={() => form.setValue('selling_rate', quotedRate, { shouldValidate: true })}>
+                          Use it
+                        </button>
+                      </p>
+                    )}
+                    <details>
+                      <summary className="cursor-pointer font-medium text-text">Charge breakdown</summary>
+                      <dl className="mt-2 space-y-1 tabular-nums">
+                        {[...quote.lines, { code: 'margin', label: 'Margin', amount: quote.totals.margin }].map((line) => (
+                          <div key={line.code} className="flex justify-between gap-2">
+                            <dt className="text-text-muted">{line.label}</dt>
+                            <dd className="text-text">{formatMoney(line.amount)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </details>
+                  </div>
+                )}
                 <p className="text-xs text-text-muted">
                   Only the date and shipper are required. The MAWB, HAWB number and AF are entered after the win.
                 </p>
                 {message && <p role="alert" className="text-destructive">{message}</p>}
-                <Button type="button" onClick={() => void save()} loading={create.isPending || patch.isPending} className="w-full">
+                <Button type="button" onClick={() => void save()} loading={create.isPending || patch.isPending} disabled={calc !== null && quoting} className="w-full">
                   {inquiry ? 'Save changes' : 'Add inquiry'}
                 </Button>
                 <Button type="button" variant="secondary" onClick={onClose} className="w-full">
