@@ -210,7 +210,8 @@ function InquiryForm({ inquiry, onClose }: { inquiry: InquiryDetail | null; onCl
       won_type: values.won_type,
       offered_rate: values.selling_rate || null,
       remarks: values.remarks || null,
-      quote: calc && calcKey !== initialKey ? { country, ...rates, margin_per_kg: rates.margin_per_kg || '0' } : undefined,
+      // the lane is part of the quote, but changing it leaves the rate alone
+      quote: calc && (calcKey !== initialKey || values.destination_airport_id !== initial.destination_airport_id) ? { country, ...rates, margin_per_kg: rates.margin_per_kg || '0' } : undefined,
     }
     // a linked customer record belongs to the old shipper
     if (inquiry?.customer && values.shipper_id !== initial.shipper_id) body.customer_id = null

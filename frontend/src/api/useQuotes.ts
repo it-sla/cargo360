@@ -4,6 +4,8 @@ import { api } from './client'
 import type { Page } from './types'
 
 export interface QuoteInputs {
+  /** The lane, KTM to here; missing on quotes saved before lanes. */
+  destination?: string | null
   term: string
   zone: string
   chargeable_kg: string | null

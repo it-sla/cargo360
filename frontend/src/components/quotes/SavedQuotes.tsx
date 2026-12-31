@@ -50,7 +50,7 @@ export function SavedQuotes({
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-medium">{quote.customer_name ?? 'No customer'}</span>
                 <span className="text-text-muted">
-                  {quote.country} · {quote.inputs.term} · {quote.chargeable_kg} kg
+                  {quote.inputs.destination ? `KTM → ${quote.inputs.destination}` : quote.country} · {quote.inputs.term} · {quote.chargeable_kg} kg
                 </span>
                 <span className="ml-auto tabular-nums">
                   <strong>{formatMoney(quote.per_kg)}</strong>/kg · {formatMoney(quote.total)}

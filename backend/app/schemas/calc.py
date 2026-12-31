@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.common import KgIn, Money, MoneyIn, Warning_
 from app.schemas.hawb import DimensionIn, HawbNo, MawbNo, RateIn, Service
+from app.schemas.masters import AirportCode
 
 ZERO = Decimal("0.00")
 
@@ -105,6 +106,7 @@ class UsQuoteIn(UsRatesIn):
     term: Literal["DTD", "DTA", "ATD"]
     chargeable_kg: KgIn | None = None  # typed, unless there are dimension lines
     dimensions: list[DimensionIn] = []
+    destination: AirportCode | None = None  # the lane, KTM to here; does not change the price
 
     @model_validator(mode="after")
     def _weight_source(self):

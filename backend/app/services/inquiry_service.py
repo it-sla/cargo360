@@ -159,9 +159,12 @@ def _save_quote(db: Session, inquiry: Inquiry, rates: dict, values: dict, user: 
         )
     if inquiry.chargeable_kg is None:
         raise AppError(422, "VALIDATION_ERROR", "The calculator needs a weight", "chargeable_kg")
+    airport_id = inquiry.destination_airport_id
+    code = db.get(Airport, airport_id).code.strip() if airport_id else ""
     quote = UsQuoteIn(
         **{k: v for k, v in rates.items() if k != "country"},
         term=inquiry.service,
+        destination=code if len(code) == 3 else None,  # a few old codes have 2 letters
         dimensions=inquiry.dimensions or [],
         chargeable_kg=None if inquiry.dimensions else inquiry.chargeable_kg,
     )

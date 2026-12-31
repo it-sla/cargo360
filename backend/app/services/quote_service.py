@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.db import transaction
 from app.errors import AppError
-from app.models import Customer, Inquiry, RateQuote, User
+from app.models import Airport, Customer, Inquiry, RateQuote, User
 from app.schemas.calc import UsQuoteIn, UsQuoteOut
 from app.schemas.common import PageParams, paginate
 from app.schemas.quote import QuoteIn, QuoteOut
@@ -96,9 +96,21 @@ def add_quote(db: Session, inquiry: Inquiry, quote: UsQuoteIn, country: str, use
     return row
 
 
-def _copy_to_inquiry(inquiry: Inquiry, quote: UsQuoteIn, row: RateQuote) -> None:
+def _copy_to_inquiry(db: Session, inquiry: Inquiry, quote: UsQuoteIn, row: RateQuote) -> None:
     """The inquiry shows what was quoted last, so its own form can change it later (Q73)."""
     inquiry.service = quote.term
+    if quote.destination:
+        airport = db.scalar(
+            select(Airport).where(Airport.code == quote.destination, Airport.is_active)
+        )
+        if airport is None:
+            raise AppError(
+                422,
+                "REFERENCE_INACTIVE",
+                f"Airport {quote.destination} is missing or inactive",
+                "destination",
+            )
+        inquiry.destination_airport_id = airport.id
     inquiry.offered_rate = row.per_kg
     if quote.dimensions:
         inquiry.dimensions = [d.model_dump(mode="json") for d in quote.dimensions]
@@ -126,7 +138,7 @@ def save_quote(db: Session, body: QuoteIn, user: User) -> QuoteOut:
             db.add(inquiry)
             db.flush()
         quote = add_quote(db, inquiry, body.quote, body.country, user)
-        _copy_to_inquiry(inquiry, body.quote, quote)
+        _copy_to_inquiry(db, inquiry, body.quote, quote)
         inquiry.updated_by_user_id = user.id
         db.flush()
     return to_out(db.get(RateQuote, quote.id, options=LOAD_OPTIONS, populate_existing=True))

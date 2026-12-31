@@ -148,3 +148,36 @@ def test_calculator_quote_fills_the_inquiry_boxes(client, staff_h):
     assert save({"term": "ATD", "chargeable_kg": "40"})["dimensions"] is not None
     typed = save({"term": "ATD", "chargeable_kg": "55"})
     assert (typed["dimensions"], typed["chargeable_kg"]) == (None, "55.00")
+
+
+def test_lane_takes_any_case_and_uses_the_one_saved_airport(client, db, staff_h, ids):
+    db.commit()  # keep the test user when a refused save rolls back
+
+    def save(destination, **over):
+        quote = {**QUOTE, "destination": destination}
+        body = {"quote": quote, "customer_name": "Acme", **over}
+        return client.post("/api/v1/quotes", json=body, headers=staff_h)
+
+    saved = save("jfk").json()
+    assert saved["inputs"]["destination"] == "JFK"
+    url = f"/api/v1/inquiries/{saved['inquiry_id']}"
+    assert client.get(url, headers=staff_h).json()["destination_airport"]["code"] == "JFK"
+
+    for wrong in ("JF", "JFKX", "J1K"):
+        assert save(wrong).status_code == 422
+    unknown = save("QQQ")  # never added silently, it may be a typing mistake
+    assert unknown.status_code == 422 and unknown.json()["error"]["field"] == "destination"
+    same = client.post("/api/v1/airports", json={"code": "jfk"}, headers=staff_h)
+    assert same.status_code == 409
+
+    # a quote without a lane leaves the inquiry's destination alone
+    body = {"quote": QUOTE, "inquiry_id": saved["inquiry_id"]}
+    assert client.post("/api/v1/quotes", json=body, headers=staff_h).status_code == 201
+    assert client.get(url, headers=staff_h).json()["destination_airport"]["code"] == "JFK"
+
+    # changing the destination on the inquiry form is a new quote for the new lane
+    lax = client.get("/api/v1/airports?q=LAX", headers=staff_h).json()["items"][0]["id"]
+    patch = {"destination_airport_id": lax, "quote": {"af_per_kg": "2.50", "margin_per_kg": "1.00"}}
+    assert client.patch(url, json=patch, headers=staff_h).status_code == 200
+    latest = quotes_of(client, staff_h, saved["inquiry_id"])[0]
+    assert latest["inputs"]["destination"] == "LAX"

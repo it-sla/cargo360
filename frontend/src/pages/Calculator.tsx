@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { ApiError } from '../api/client'
 import { useInquiryList } from '../api/useInquiries'
 import { useSaveQuote, useUsQuote, type SavedQuote } from '../api/useQuotes'
+import { LaneBox, useLane } from '../components/quotes/LaneBox'
 import { badDecimal, calcInput, CountrySelect, MoneyBox, Segmented, SurchargeTicks, ZONES } from '../components/quotes/RateBoxes'
 import { SavedQuotes } from '../components/quotes/SavedQuotes'
 import { Button } from '../components/ui/Button'
@@ -64,6 +65,8 @@ function CustomerSearch({ value, onChange }: { value: string; onChange: (name: s
 /** Rate calculator (Q66, Q67). US only for now. All math is done by POST /calc/us. */
 export function Calculator() {
   const [country, setCountry] = useState('US')
+  const [laneCode, setLaneCode] = useState('')
+  const lane = useLane(laneCode)
   const [target, setTarget] = useState('') // inquiry id, or '' for a new inquiry
   const [customer, setCustomer] = useState('')
   const newInquiries = useInquiryList({ status: 'INQUIRY', page_size: 100 })
@@ -106,7 +109,7 @@ export function Calculator() {
     try {
       const saved = await save.mutateAsync({
         country,
-        quote: body,
+        quote: { ...body, destination: laneCode || null },
         ...(target ? { inquiry_id: Number(target) } : { customer_name: customer.trim() }),
       })
       // Keep saving onto the same inquiry: a second click must not create a second one.
@@ -121,6 +124,7 @@ export function Calculator() {
   function copy({ inputs }: SavedQuote) {
     setTarget('')
     setCustomer('')
+    setLaneCode(inputs.destination ?? '')
     setTerm(inputs.term)
     setZone(inputs.zone)
     setAf(inputs.af_per_kg)
@@ -149,6 +153,7 @@ export function Calculator() {
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <CountrySelect value={country} onChange={setCountry} />
+              <LaneBox value={laneCode} onChange={setLaneCode} lane={lane} />
               <Segmented legend="Service term" name="us_term" options={TERMS.map(([c]) => [c, c])} value={term} onChange={setTerm} />
               {toDoor && <Segmented legend="Delivery area" name="us_zone" options={ZONES} value={zone} onChange={setZone} />}
               <p className="self-center text-sm text-text-muted">
@@ -285,7 +290,11 @@ export function Calculator() {
                       id="calc_target"
                       className={calcInput}
                       value={target}
-                      onChange={(e) => setTarget(e.target.value)}
+                      onChange={(e) => {
+                        setTarget(e.target.value)
+                        const saved = openInquiries.find((i) => String(i.id) === e.target.value)?.destination_airport?.code
+                        if (!laneCode && saved && /^[A-Z]{3}$/.test(saved)) setLaneCode(saved)
+                      }}
                     >
                       <option value="">New inquiry</option>
                       {openInquiries.map((i) => (
@@ -297,11 +306,14 @@ export function Calculator() {
                     </select>
                   </Field>
                   {!target && <CustomerSearch value={customer} onChange={setCustomer} />}
-                  <p className="text-xs text-text-muted">Saving records this quote as shared and puts its rate, service and weight on the inquiry, where they can be changed later.</p>
+                  <p className="text-xs text-text-muted">Saving records this quote as shared and puts its rate, lane, service and weight on the inquiry, where they can be changed later.</p>
+                  {lane.state === 'not-ready' && !lane.loading && (
+                    <p className="text-xs text-destructive">Finish the lane, or clear it, to save.</p>
+                  )}
                   <Button
                     onClick={saveQuote}
                     loading={save.isPending}
-                    disabled={stale || (!target && !customer.trim())}
+                    disabled={stale || lane.state === 'not-ready' || (!target && !customer.trim())}
                     className="w-full"
                   >
                     Save quote
